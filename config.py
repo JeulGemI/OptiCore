@@ -15,8 +15,8 @@ config.py — OptiCore 전역 설정 계층 (최하위 모듈)
   - 진입점(OptiCore.py) 정보 등록 — 헤더 주석/자기 자신 경로를 다른 모듈이 쓸 수 있게 함
 
 [Git 보안 안내 — .gitignore 설정 가이드]
-  아래 두 파일은 **절대 GitHub에 커밋하지 마세요.**
-    optimizer_settings.json   ← Gemini API 키가 평문으로 저장됩니다
+  아래 파일은 **절대 GitHub에 커밋하지 마세요.**
+    optimizer_settings.json   ← PC의 개인 설정(게임 프로필, 화이트리스트 등)이 저장됩니다
     optimizer_log.txt         ← PC의 프로세스/경로 등 개인 정보가 남습니다
   저장소 루트에 .gitignore 파일을 만들고 아래 내용을 넣어두세요:
 
@@ -30,9 +30,9 @@ config.py — OptiCore 전역 설정 계층 (최하위 모듈)
       dist/
       *.spec
 
-  이미 실수로 커밋한 적이 있다면 파일을 지우는 것만으로는 부족합니다.
-  (git 히스토리에 남아 있으므로) 반드시 해당 API 키를 Google AI Studio에서
-  폐기(revoke)하고 새 키를 발급받으세요.
+  이미 실수로 커밋한 적이 있다면 git 히스토리에도 남아 있으므로, 파일을
+  지우는 것만으로는 부족합니다. git filter-repo 등으로 히스토리에서도
+  제거하세요.
 """
 
 import os
@@ -55,7 +55,7 @@ import psutil
 # 창 제목 + OptiCore.py 최상단 주석의 [변경 이력]에서만 관리합니다.
 # (다른 Claude 계정/세션에서 이어받아 작업할 때도 이 상수를 갱신 기준으로 삼으세요.)
 APP_NAME = "OptiCore"
-APP_VERSION = "2.1.1"
+APP_VERSION = "2.2.0"
 
 # =====================================================================
 # 자동 업데이트용 GitHub 저장소 정보 (공개 저장소 / 토큰 불필요)
@@ -68,6 +68,12 @@ GITHUB_API_LATEST_RELEASE = f"https://api.github.com/repos/{GITHUB_OWNER}/{GITHU
 
 # 창/트레이 아이콘 파일명 (없으면 시스템 기본 아이콘으로 대체됨)
 ICON_FILENAME = "icon.ico"
+# [v2.2.0] 작업 표시줄/창 아이콘의 1순위 후보. 아이콘을 최신 디자인으로
+# 교체할 때 icon.ico를 직접 덮어쓰지 않고 이 파일을 새로 추가하는 것만으로
+# 우선 적용되게 하기 위한 폴백 체인의 첫 단계 (ui/dialogs.load_app_icon 참고).
+# 이 파일이 없으면 조용히 icon.ico로, 그마저 없으면 시스템 기본 아이콘으로
+# 넘어간다 — 아이콘 파일 유무가 프로그램 실행 자체를 막지 않는다.
+ICON_FILENAME_V2 = "OptiCore_icon_v2.ico"
 
 # [v2.1.0] 중복 실행 감지 시 "이미 떠 있는 창"을 찾기 위한 제목 접두사.
 #   창 제목에는 버전(v2.1.0)이 들어가므로 정확히 일치시키기 어렵다. 그래서
@@ -191,14 +197,8 @@ DEFAULT_SETTINGS = {
         "idle_minutes": 10,
         "ram_threshold_pct": 85,
     },
-    "nagle_disabled": False,  # 마지막으로 적용한 Nagle 설정 상태 (참고용 기록)
     "theme": "purple",  # 현재 적용 중인 테마 키 (themes.py의 THEMES 참고)
     "auto_check_update": True,  # 프로그램 시작 시 자동으로 새 버전 확인 여부
-    # [v2.0.0] Google Gemini 연동 설정
-    #   gemini_api_key: 사용자가 설정 탭에서 직접 입력한 키 (소스에 하드코딩 금지)
-    #   gemini_precheck_enabled: 원클릭 최적화 사전 점검 시 AI 조언을 쓸지 여부
-    "gemini_api_key": "",
-    "gemini_precheck_enabled": True,
 
     # ---- [v2.1.0] 창 닫기(X) 버튼 동작 ----
     #   "minimize_taskbar" (기본값) : 작업 표시줄로 최소화 — 창은 사라지지만
@@ -209,20 +209,41 @@ DEFAULT_SETTINGS = {
     #     기본값으로 되돌리므로 프로그램이 죽지 않는다.
     "close_button_action": "minimize_taskbar",
 
-    # ---- [v2.1.0] 비침습적 게임 부스터 설정 ----
-    #   v2.0.x의 게임 부스터는 감시 중 주기적으로 메모리를 강제 회수하고
-    #   우선순위를 크게 올렸는데, 이 두 가지가 오히려 스터터와 오디오 끊김의
-    #   원인이었다. v2.1.0에서는 아래 기본값처럼 "건드리지 않는 쪽"이 기본이다.
+    # ---- [v2.1.0] 비침습적 게임 부스터 엔진 "전역" 설정 ----
+    #   개별 게임별 항목(고성능 전원/1ms 타이머/백그라운드 동결/P-Core/
+    #   종료 시 자동 회수)은 "game_profiles" 쪽으로 옮겨갔다 (v2.2.0).
     "game_booster": {
+        "always_watch": False,         # [v2.2.0] 상시 감시 스위치
         "poll_interval_sec": 5,        # 감시 폴링 주기 (5초 미만으로 내려가지 않음)
-        "pre_trim_once": True,         # 게임 시작 직전 1회만 RAM 정리
         "stabilize_priority": True,    # 게임 우선순위를 Normal 로 안정화
         "allow_above_normal": False,   # 켜도 Above Normal 을 넘지 않음
-        "pcore_affinity": False,       # 하이브리드 CPU에서만 의미 있음
-        "suspend_background": False,   # 강제 종료 대신 일시 동결(NtSuspendProcess)
-        "mmcss_games": True,           # MMCSS "Games" 등록
-        "timer_resolution": True,      # 게임 중 1ms 타이머 유지
+        "mmcss_games": True,           # 감시 스레드 MMCSS "Games" 등록
         "background_apps": [],         # 비우면 models.DEFAULT_BACKGROUND_APPS 사용
+    },
+
+    # ---- [v2.2.0 신규] 등록 게임 프로필 목록 ----
+    #   각 항목은 models.GameProfile.to_dict() 형태의 딕셔너리.
+    "game_profiles": [],
+
+    # ---- [v2.2.0 신규] 프로세스 커스텀 태그 ----
+    #   { "프로세스이름.exe": "always_clean" | "freeze_during_game" | "never_touch" }
+    "process_tags": {},
+
+    # ---- [v2.2.0 신규] 스마트 대기 메모리 자동 플러시 ----
+    #   RAM 사용률이 임계치를 넘으면 "포스트 게임 딥 클린"의 대기 메모리
+    #   플러시 단계만 조용히 자동 실행한다 (기존 auto_schedule 쿨다운 재사용).
+    "deep_clean": {
+        "standby_auto_flush_enabled": False,
+        "standby_auto_flush_ram_threshold_pct": 85,
+    },
+
+    # ---- [v2.2.0 신규] 글로벌 단축키 ----
+    #   창이 백그라운드에 있어도 동작하는 전역 단축키. 기본은 꺼짐.
+    "global_hotkey": {
+        "enabled": False,
+        "modifiers": ["ctrl", "alt"],   # "ctrl" / "alt" / "shift" / "win"
+        "key": "O",                     # 단일 문자/숫자 키
+        "action": "toggle_osd",         # "toggle_osd" | "deep_clean"
     },
 
     # ---- [v2.1.0] 전역 저지연 타이머 ----

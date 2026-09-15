@@ -26,6 +26,7 @@ import atexit
 import ctypes
 import os
 import threading
+import uuid
 from ctypes import wintypes
 from typing import List, Optional, Tuple
 
@@ -41,6 +42,8 @@ ntdll = None
 psapi = None
 winmm = None
 avrt = None
+advapi32 = None
+powrprof = None
 
 WIN32_AVAILABLE = False
 MMCSS_AVAILABLE = False
@@ -52,6 +55,8 @@ if IS_WINDOWS:
         ntdll = ctypes.WinDLL("ntdll", use_last_error=True)
         psapi = ctypes.WinDLL("psapi", use_last_error=True)
         winmm = ctypes.WinDLL("winmm", use_last_error=True)
+        advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+        powrprof = ctypes.WinDLL("powrprof", use_last_error=True)
         WIN32_AVAILABLE = True
     except Exception as e:  # pragma: no cover - 환경 의존
         write_log(f"[win32] 기본 DLL 로드 실패: {e}")
@@ -97,6 +102,36 @@ ERROR_ALREADY_EXISTS = 183
 
 # 단일 인스턴스 식별용 뮤텍스 이름 (요청서 지정 값)
 SINGLE_INSTANCE_MUTEX_NAME = "OptiCore_SingleInstance_Mutex"
+
+# ---- [v2.2.0] 토큰 권한 상향 ----
+TOKEN_ADJUST_PRIVILEGES = 0x0020
+TOKEN_QUERY = 0x0008
+SE_PRIVILEGE_ENABLED = 0x00000002
+
+# ---- [v2.2.0] NtSetSystemInformation — 대기 메모리(Standby List) 강제 플러시 ----
+SystemMemoryListInformation = 0x50  # 80
+MemoryPurgeStandbyList = 4
+
+# ---- [v2.2.0] Windows 기본 내장 "고성능" 전원 플랜 GUID ----
+#   Ultimate Performance 처럼 powercfg -duplicatescheme 로 새로 만들 필요 없이
+#   모든 Windows 10/11 에 기본으로 존재하는 전원 플랜이라 Win32 Native 호출
+#   (PowerGetActiveScheme/PowerSetActiveScheme)만으로 즉시 전환/복원할 수 있다.
+HIGH_PERFORMANCE_POWER_GUID = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+
+
+# =====================================================================
+# 1-1. 토큰 권한 구조체 (SeProfileSingleProcessPrivilege 등 상향용)
+# =====================================================================
+class _LUID(ctypes.Structure):
+    _fields_ = [("LowPart", wintypes.DWORD), ("HighPart", ctypes.c_long)]
+
+
+class _LUID_AND_ATTRIBUTES(ctypes.Structure):
+    _fields_ = [("Luid", _LUID), ("Attributes", wintypes.DWORD)]
+
+
+class _TOKEN_PRIVILEGES(ctypes.Structure):
+    _fields_ = [("PrivilegeCount", wintypes.DWORD), ("Privileges", _LUID_AND_ATTRIBUTES * 1)]
 
 
 # =====================================================================
@@ -161,6 +196,40 @@ def _declare_signatures():
             avrt.AvSetMmThreadCharacteristicsW.restype = wintypes.HANDLE
             avrt.AvRevertMmThreadCharacteristics.argtypes = [wintypes.HANDLE]
             avrt.AvRevertMmThreadCharacteristics.restype = wintypes.BOOL
+
+        # ---- [v2.2.0] 권한 상향 (SeProfileSingleProcessPrivilege 등) ----
+        advapi32.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+        advapi32.OpenProcessToken.restype = wintypes.BOOL
+        advapi32.LookupPrivilegeValueW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.POINTER(_LUID)]
+        advapi32.LookupPrivilegeValueW.restype = wintypes.BOOL
+        advapi32.AdjustTokenPrivileges.argtypes = [
+            wintypes.HANDLE, wintypes.BOOL, ctypes.POINTER(_TOKEN_PRIVILEGES),
+            wintypes.DWORD, ctypes.c_void_p, ctypes.c_void_p,
+        ]
+        advapi32.AdjustTokenPrivileges.restype = wintypes.BOOL
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+
+        # ---- [v2.2.0] 대기 메모리 플러시 ----
+        ntdll.NtSetSystemInformation.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_ulong]
+        ntdll.NtSetSystemInformation.restype = ctypes.c_long
+
+        # ---- [v2.2.0] 시스템 파일 캐시 워킹셋 정돈 ----
+        kernel32.SetSystemFileCacheSize.argtypes = [ctypes.c_size_t, ctypes.c_size_t, wintypes.DWORD]
+        kernel32.SetSystemFileCacheSize.restype = wintypes.BOOL
+
+        # ---- [v2.2.0] 전원 플랜 조회/전환 (powrprof.dll) ----
+        powrprof.PowerGetActiveScheme.argtypes = [wintypes.HANDLE, ctypes.POINTER(ctypes.c_void_p)]
+        powrprof.PowerGetActiveScheme.restype = wintypes.DWORD
+        powrprof.PowerSetActiveScheme.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+        powrprof.PowerSetActiveScheme.restype = wintypes.DWORD
+
+        # ---- [v2.2.0] 글로벌 단축키 ----
+        user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
+        user32.RegisterHotKey.restype = wintypes.BOOL
+        user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
+        user32.UnregisterHotKey.restype = wintypes.BOOL
+        kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+        kernel32.LocalFree.restype = ctypes.c_void_p
     except Exception as e:  # pragma: no cover
         write_log(f"[win32] 함수 시그니처 선언 실패: {e}")
 
@@ -437,6 +506,143 @@ def resume_process(pid: int) -> Tuple[bool, str]:
 
 
 # =====================================================================
+# 6-1. [v2.2.0] 토큰 권한 상향
+# =====================================================================
+def _enable_privilege(privilege_name: str) -> bool:
+    """
+    현재 프로세스 토큰에 지정한 권한(예: SeProfileSingleProcessPrivilege,
+    SeIncreaseQuotaPrivilege)을 활성화한다.
+
+    NtSetSystemInformation(PurgeStandbyList)와 SetSystemFileCacheSize는
+    관리자 권한만으로는 부족하고, 이 권한들이 토큰에서 "활성화"까지
+    되어 있어야 성공한다. 관리자 계정은 해당 권한을 보유(Present)는
+    하고 있지만 기본적으로 비활성 상태이므로 매번 명시적으로 켜야 한다.
+    """
+    if not WIN32_AVAILABLE:
+        return False
+    token = wintypes.HANDLE()
+    try:
+        if not advapi32.OpenProcessToken(
+            kernel32.GetCurrentProcess(),
+            TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY,
+            ctypes.byref(token),
+        ):
+            return False
+        try:
+            luid = _LUID()
+            if not advapi32.LookupPrivilegeValueW(None, privilege_name, ctypes.byref(luid)):
+                return False
+            tp = _TOKEN_PRIVILEGES()
+            tp.PrivilegeCount = 1
+            tp.Privileges[0].Luid = luid
+            tp.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED
+            ok = bool(advapi32.AdjustTokenPrivileges(
+                token, False, ctypes.byref(tp), ctypes.sizeof(tp), None, None
+            ))
+            # AdjustTokenPrivileges는 "일부만 적용"돼도 TRUE를 반환할 수 있으므로
+            # GetLastError로 ERROR_NOT_ALL_ASSIGNED(1300) 여부를 함께 확인한다.
+            if ok and ctypes.get_last_error() == 1300:
+                return False
+            return ok
+        finally:
+            kernel32.CloseHandle(token)
+    except Exception as e:
+        write_log(f"[win32] 권한 상향 실패({privilege_name}): {e}")
+        return False
+
+
+# =====================================================================
+# 6-2. [v2.2.0] 2단계 램·시스템 자원 강제 반환 파이프라인 — 커널 API
+# =====================================================================
+def purge_standby_list() -> Tuple[bool, str]:
+    """
+    윈도우 대기 메모리(Standby List)를 커널 레벨에서 0으로 강제 플러시한다.
+
+    RAMMap/EmptyStandbyList.exe와 동일한 원리로, ntdll의
+    NtSetSystemInformation(SystemMemoryListInformation,
+    MemoryPurgeStandbyList)을 직접 호출한다. 개별 프로세스를 순회하며
+    EmptyWorkingSet을 반복 호출하던 예전(v2.1.0 이전) 방식과 달리,
+    시스템 전체의 대기 캐시를 한 번의 커널 호출로 반환한다.
+
+    ⚠️ 관리자 권한 + SeProfileSingleProcessPrivilege 상향이 필요하다.
+    """
+    if not WIN32_AVAILABLE:
+        return False, "Windows 전용 기능입니다."
+    if not _enable_privilege("SeProfileSingleProcessPrivilege"):
+        return False, "권한 상향에 실패했습니다 (관리자 권한으로 다시 실행해보세요)."
+    try:
+        command = ctypes.c_int(MemoryPurgeStandbyList)
+        status = ntdll.NtSetSystemInformation(
+            SystemMemoryListInformation, ctypes.byref(command), ctypes.sizeof(command)
+        )
+        if status == 0:
+            return True, "대기 메모리(Standby List)를 플러시했습니다."
+        return False, f"대기 메모리 플러시 실패 (NTSTATUS 0x{status & 0xFFFFFFFF:08X})"
+    except Exception as e:
+        return False, f"대기 메모리 플러시 호출 실패: {e}"
+
+
+def trim_system_file_cache() -> Tuple[bool, str]:
+    """
+    시스템 파일 캐시(Cache Manager)가 쌓아둔 워킹셋을 즉시 정돈한다.
+
+    SetSystemFileCacheSize(-1, -1, 0)은 MS가 문서화한 "캐시 크기 제한 해제"
+    호출이지만, 실무에서는 현재 워킹셋을 즉시 비우고 필요할 때 다시 채우게
+    만드는 트림 트리거로 널리 쓰인다. SeIncreaseQuotaPrivilege가 필요하다.
+    """
+    if not WIN32_AVAILABLE:
+        return False, "Windows 전용 기능입니다."
+    if not _enable_privilege("SeIncreaseQuotaPrivilege"):
+        return False, "권한 상향에 실패했습니다 (관리자 권한으로 다시 실행해보세요)."
+    try:
+        # (SIZE_T)-1 두 개를 넘기면 "제한 없음"으로 설정되며, 그 과정에서
+        # 현재 캐시 워킹셋이 즉시 정돈된다.
+        unlimited = ctypes.c_size_t(-1).value
+        ok = bool(kernel32.SetSystemFileCacheSize(unlimited, unlimited, 0))
+        if ok:
+            return True, "시스템 파일 캐시 워킹셋을 정돈했습니다."
+        return False, "시스템 파일 캐시 정돈에 실패했습니다."
+    except Exception as e:
+        return False, f"시스템 파일 캐시 정돈 호출 실패: {e}"
+
+
+# =====================================================================
+# 6-3. [v2.2.0] 전원 플랜 조회/전환 (게임 라이프사이클 엔진의 '고성능 전원')
+# =====================================================================
+def get_active_power_scheme_guid() -> Optional[str]:
+    """현재 활성 전원 플랜의 GUID 문자열을 돌려준다 (실패 시 None)."""
+    if not WIN32_AVAILABLE:
+        return None
+    try:
+        ptr = ctypes.c_void_p()
+        status = powrprof.PowerGetActiveScheme(None, ctypes.byref(ptr))
+        if status != 0 or not ptr:
+            return None
+        raw = ctypes.string_at(ptr, 16)
+        guid_str = str(uuid.UUID(bytes_le=raw))
+        kernel32.LocalFree(ptr)
+        return guid_str
+    except Exception as e:
+        write_log(f"[win32] 전원 플랜 조회 실패: {e}")
+        return None
+
+
+def set_active_power_scheme(guid_str: str) -> Tuple[bool, str]:
+    """지정한 GUID의 전원 플랜을 활성화한다."""
+    if not WIN32_AVAILABLE:
+        return False, "Windows 전용 기능입니다."
+    try:
+        raw = uuid.UUID(guid_str).bytes_le
+        buf = ctypes.create_string_buffer(raw, 16)
+        status = powrprof.PowerSetActiveScheme(None, buf)
+        if status == 0:
+            return True, "전원 플랜을 전환했습니다."
+        return False, f"전원 플랜 전환 실패 (코드 {status})"
+    except Exception as e:
+        return False, f"전원 플랜 전환 호출 실패: {e}"
+
+
+# =====================================================================
 # 7. 단일 인스턴스 뮤텍스 + 기존 창 복원
 # =====================================================================
 class SingleInstanceMutex:
@@ -605,6 +811,37 @@ def restore_existing_instance(title_prefix: str) -> bool:
 # (값이 클수록 고성능. 동종 코어만 있는 CPU는 전부 같은 값이 나온다.)
 _CPU_SET_RECORD_MIN_SIZE = 20
 _CPU_SET_INFORMATION_TYPE = 0  # CpuSetInformation
+
+
+# =====================================================================
+# 9. [v2.2.0] 글로벌 단축키 (RegisterHotKey / UnregisterHotKey)
+# =====================================================================
+# WM_HOTKEY 메시지 자체를 가로채는 것은 UI 계층(QAbstractNativeEventFilter)의
+# 책임이지만, 등록/해제 API 호출은 다른 Win32 호출과 마찬가지로 이 모듈이
+# argtypes 를 명시해 안전하게 감싼다 ("ctypes 기본값에 맡기면 64비트에서
+# 핸들이 잘린다"는 이 파일 상단의 원칙을 단축키 API에도 동일하게 적용).
+WM_HOTKEY = 0x0312
+
+
+def register_hotkey(hwnd: int, hotkey_id: int, modifiers: int, vk: int) -> bool:
+    """지정한 창(hwnd)에 전역 단축키를 등록한다."""
+    if not WIN32_AVAILABLE:
+        return False
+    try:
+        return bool(user32.RegisterHotKey(hwnd, hotkey_id, modifiers, vk))
+    except Exception as e:
+        write_log(f"[win32] RegisterHotKey 실패: {e}")
+        return False
+
+
+def unregister_hotkey(hwnd: int, hotkey_id: int) -> bool:
+    """register_hotkey() 로 등록한 단축키를 해제한다."""
+    if not WIN32_AVAILABLE:
+        return False
+    try:
+        return bool(user32.UnregisterHotKey(hwnd, hotkey_id))
+    except Exception:
+        return False
 
 
 def get_cpu_set_info() -> List[dict]:

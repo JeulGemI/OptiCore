@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-features/game_booster.py — 부작용 없는 게임 부스터  [v2.1.0 신규]
+features/game_booster.py — 게임 라이프사이클 자동화 엔진  [v2.1.0 신규, v2.2.0 확장]
 
 의존: config.py, models.py, core/win32.py, core/scanner.py, core/actions.py (단방향)
       → UI를 전혀 알지 못한다. 결과는 DTO/딕셔너리로만 돌려준다.
@@ -27,20 +27,36 @@ v2.0.x의 게임 부스터는 겉보기에 공격적이었지만, 실제로는 �
 
 그래서 v2.1.0의 기본 동작은 "최대한 건드리지 않는 것"이다.
 
-  ✔ 정리는 게임 시작 직전 딱 1회 (실행 중에는 절대 트림하지 않음)
   ✔ 게임 우선순위는 Normal 유지 (최대 Above Normal, 그 이상 불가)
   ✔ 폴링 주기 5초 이상
   ✔ 백그라운드 앱은 강제 종료가 아니라 NtSuspendProcess 로 일시 동결
   ✔ 하이브리드 CPU에서만 P-Core 바인딩 (동종 코어면 아무것도 하지 않음)
 
 =====================================================================
-[동결(freeze)에 대한 안전 장치]
+[v2.2.0 변경 — Watcher / Engage / Disengage 3단계 + 등록 게임 프로필]
 =====================================================================
-프로세스를 멈춘 채로 OptiCore가 죽어버리면 사용자는 "브라우저가 먹통"이
-된 상태로 남는다. 이건 실제로 일어날 수 있는 최악의 시나리오라서 세 겹으로 막는다.
-  1) 게임 종료 감지 시 자동 해동
-  2) 세션 stop() 시 해동
-  3) atexit 훅 — 인터프리터가 어떤 경로로 끝나든 남은 동결을 전부 해동
+  ✔ "게임 시작 직전 1회 트림"(pre_game_cleanup)은 완전히 폐기되었다.
+    RAM 회수는 이제 Disengage 단계의 커널 레벨 딥 클린이 전담한다
+    (core/actions.run_deep_clean_pipeline 참고).
+  ✔ Watcher: poll_interval_sec(최소 5초)마다 등록된 GameProfile 목록의
+    exe_name 과 실행 중인 프로세스를 대조한다(상시 감시).
+  ✔ Engage: 프로필별로 고성능 전원 플랜 전환 / 1ms 타이머 / 백그라운드
+    동결 / P-Core 바인딩을 선택적으로 적용한다.
+  ✔ Disengage: 종료 감지 → 1.5초 그레이스 피리어드 → 커널 대기 메모리
+    플러시 및 딥 클린 → 동결 해동 및 유휴 페이지 정돈 → 백업해 둔 전원
+    플랜/타이머/MMCSS 원상 복원 순서로 진행한다(동결 상태에서 먼저 딥
+    클린을 돌려야 회수량이 최대가 된다).
+
+=====================================================================
+[동결(freeze) / 전원 플랜에 대한 안전 장치]
+=====================================================================
+프로세스를 멈추거나 전원 플랜을 바꾼 채로 OptiCore가 죽어버리면 사용자는
+"브라우저가 먹통"이거나 "전원 설정이 고성능에 고정된" 상태로 남는다.
+세 겹으로 막는다.
+  1) 게임 종료 감지 시 자동 해동 + 전원 플랜 복원
+  2) 세션 stop() 시 해동 + 전원 플랜 복원
+  3) atexit 훅 — 인터프리터가 어떤 경로로 끝나든 남은 동결/전원 변경을
+     전부 되돌린다
 """
 
 import atexit
@@ -53,12 +69,16 @@ import psutil
 from config import IS_WINDOWS, PROTECTED_PROCESSES, write_log
 from models import (
     DEFAULT_BACKGROUND_APPS, FrozenProcess, GameBoostOptions, GameBoostState,
+    GameProfile,
 )
 from core.win32 import (
     MmcssTask, TimerResolution, describe_cpu_topology, empty_working_set,
-    get_performance_core_ids, is_hybrid_cpu, resume_process, suspend_process,
+    get_active_power_scheme_guid, get_performance_core_ids,
+    is_hybrid_cpu, resume_process, set_active_power_scheme, suspend_process,
+    HIGH_PERFORMANCE_POWER_GUID,
 )
-from core.scanner import scan_ram_candidates
+from core.actions import run_deep_clean_pipeline
+
 
 # =====================================================================
 # 절대 동결하면 안 되는 프로세스
@@ -93,17 +113,27 @@ NEVER_SUSPEND = {
 # 프로그램이 죽어도 반드시 해동해야 하는 전역 목록 (atexit 안전망용)
 _GLOBAL_FROZEN: List[FrozenProcess] = []
 
+# [v2.2.0] 프로그램이 죽어도 반드시 복원해야 하는 원래 전원 플랜 GUID
+_GLOBAL_ORIGINAL_POWER_SCHEME: Optional[str] = None
+
 
 def _emergency_thaw_all():
-    """[최후의 안전망] 인터프리터 종료 시 남아 있는 동결을 전부 해동한다."""
-    if not _GLOBAL_FROZEN:
-        return
-    for item in list(_GLOBAL_FROZEN):
+    """[최후의 안전망] 인터프리터 종료 시 남아 있는 동결/전원 변경을 전부 되돌린다."""
+    global _GLOBAL_ORIGINAL_POWER_SCHEME
+    if _GLOBAL_FROZEN:
+        for item in list(_GLOBAL_FROZEN):
+            try:
+                resume_process(item.pid)
+            except Exception:
+                pass
+        _GLOBAL_FROZEN.clear()
+
+    if _GLOBAL_ORIGINAL_POWER_SCHEME:
         try:
-            resume_process(item.pid)
+            set_active_power_scheme(_GLOBAL_ORIGINAL_POWER_SCHEME)
         except Exception:
             pass
-    _GLOBAL_FROZEN.clear()
+        _GLOBAL_ORIGINAL_POWER_SCHEME = None
 
 
 atexit.register(_emergency_thaw_all)
@@ -294,44 +324,29 @@ def thaw_processes(frozen: Sequence[FrozenProcess]) -> Tuple[int, List[str]]:
 
 
 # =====================================================================
-# 4. 게임 시작 전 1회 정리
-# =====================================================================
-def pre_game_cleanup(excluded_set: Optional[set] = None, intensity: int = 2) -> int:
-    """
-    게임 시작 "직전"에 딱 한 번만 실행하는 메모리 정리.
-
-    ⚠️ 이 함수는 감시 루프에서 절대 호출하면 안 된다. 게임이 이미 메모리를
-       잡은 뒤에 트림하면 페이지 폴트로 스터터가 생긴다. 아직 게임이 메모리를
-       요구하기 전인 "시작 직전"이기 때문에 안전한 것이다.
-    """
-    if not IS_WINDOWS:
-        return 0
-    trimmed = 0
-    for pid, name, mem_mb in scan_ram_candidates(intensity, excluded_set):
-        if empty_working_set(pid):
-            trimmed += 1
-    if trimmed:
-        write_log(f"[게임부스터] 게임 시작 전 1회 정리: {trimmed}개 프로세스 트림")
-    return trimmed
-
-
-# =====================================================================
-# 5. 부스트 세션
+# 4. 부스트 세션 (Engage / Watch / Disengage)
 # =====================================================================
 class GameBoostSession:
     """
-    게임 한 판(감시 시작 ~ 종료)의 수명을 관리하는 객체.
+    게임 한 판(Watcher 감시 시작 ~ Disengage 완료)의 수명을 관리하는 객체.
 
     UI(main_window)는 QTimer 로 poll() 만 주기적으로 불러주면 되고,
     무엇을 적용하고 무엇을 되돌릴지는 전부 이 클래스가 기억한다.
     UI가 상태를 들고 있지 않으므로, 나중에 C#으로 옮길 때도 이 클래스만
     그대로 이식하면 된다.
 
+    [v2.2.0] 게임별 개별 설정은 models.GameProfile 로 전달한다
+    (고성능 전원 / 1ms 타이머 / 백그라운드 동결 / P-Core / 종료 시 자동
+    RAM 회수). 감시 엔진 자체의 전역 동작(폴링 주기, 우선순위 안정화,
+    MMCSS)은 여전히 GameBoostOptions 가 담당한다.
+
     사용 흐름:
         session = GameBoostSession(options)
-        state = session.start(pid, name, excluded_set)
-        ...  # QTimer 로 5초마다
+        state = session.start(pid, name, profile)
+        ...  # QTimer 로 poll_interval_sec 마다
         result = session.poll()      # 게임이 끝났으면 dict, 아직이면 None
+                                      # (그레이스 피리어드 중에는
+                                      #  {"pending_exit": True} 를 돌려준다)
         ...
         session.stop()               # 사용자가 수동 중지한 경우
     """
@@ -339,37 +354,52 @@ class GameBoostSession:
     def __init__(self, options: Optional[GameBoostOptions] = None):
         self.options = options or GameBoostOptions()
         self.state = GameBoostState()
+        self.profile: GameProfile = GameProfile()
         self._timer = None   # TimerResolution
         self._mmcss = None   # MmcssTask
+        self._exit_detected_at: Optional[datetime] = None
 
-    # ---------------- 시작 ----------------
-    def start(self, pid: int, name: str, excluded_set: Optional[set] = None) -> GameBoostState:
+    # ---------------- Engage (시작) ----------------
+    def start(self, pid: int, name: str, profile: Optional[GameProfile] = None) -> GameBoostState:
+        global _GLOBAL_ORIGINAL_POWER_SCHEME
+
+        self.profile = profile or GameProfile(exe_name=name, display_name=name)
         self.state = GameBoostState(
-            active=True, pid=pid, name=name,
+            active=True, pid=pid, name=name, profile_name=self.profile.display_name or name,
             started_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         )
+        self._exit_detected_at = None
         notes = self.state.notes
         opt = self.options
+        prof = self.profile
 
-        # ---- 1) 게임 시작 전 1회 정리 (실행 중에는 절대 반복하지 않음) ----
-        if opt.pre_trim_once:
-            self.state.pre_trim_count = pre_game_cleanup(excluded_set)
-            notes.append(f"시작 전 1회 정리: {self.state.pre_trim_count}개 프로세스")
+        # ---- 1) 고성능 전원 플랜 (Windows 기본 "고성능" 플랜으로 전환) ----
+        if prof.high_performance_power and IS_WINDOWS:
+            original_guid = get_active_power_scheme_guid()
+            if original_guid and original_guid.lower() != HIGH_PERFORMANCE_POWER_GUID.lower():
+                ok, msg = set_active_power_scheme(HIGH_PERFORMANCE_POWER_GUID)
+                if ok:
+                    self.state.power_scheme_applied = True
+                    self.state.original_power_scheme_guid = original_guid
+                    _GLOBAL_ORIGINAL_POWER_SCHEME = original_guid
+                notes.append(f"전원 플랜: {msg}")
+            elif original_guid:
+                notes.append("전원 플랜: 이미 고성능 플랜입니다.")
 
-        # ---- 2) 우선순위 안정화 (Above Normal 이하) ----
+        # ---- 2) 우선순위 안정화 (Above Normal 이하, 엔진 전역 설정) ----
         if opt.stabilize_priority:
             ok, msg = stabilize_game_priority(pid, opt.allow_above_normal)
             notes.append(f"우선순위: {msg}")
 
-        # ---- 3) P-Core 바인딩 (하이브리드 CPU 한정) ----
-        if opt.pcore_affinity:
+        # ---- 3) P-Core 바인딩 (하이브리드 CPU 한정, 게임별 설정) ----
+        if prof.pcore_affinity:
             ok, msg, original = bind_to_performance_cores(pid)
             self.state.pcore_applied = ok and bool(original)
             self.state.original_affinity = original
             notes.append(f"P-Core: {msg}")
 
-        # ---- 4) 백그라운드 앱 동결 ----
-        if opt.suspend_background:
+        # ---- 4) 백그라운드 앱 동결 (게임별 설정) ----
+        if prof.freeze_background:
             targets = opt.background_apps or DEFAULT_BACKGROUND_APPS
             frozen, freeze_notes = freeze_background_apps(targets, protect_pids={pid})
             self.state.frozen = frozen
@@ -377,30 +407,28 @@ class GameBoostSession:
                 notes.append(f"동결: {len(frozen)}개 프로세스")
             notes.extend(freeze_notes[:5])
 
-        # ---- 5) 고해상도 타이머 (with 대신 세션 수명에 맞춘 begin/end) ----
-        if opt.timer_resolution:
+        # ---- 5) 1ms 고해상도 타이머 (게임별 설정) ----
+        if prof.timer_1ms:
             self._timer = TimerResolution(1)
             if self._timer.begin():
                 self.state.timer_applied = True
                 notes.append("1ms 고해상도 타이머 적용")
 
-        # ---- 6) MMCSS 등록 ----
+        # ---- 6) MMCSS 등록 (엔진 감시 스레드 전용, 전역 설정) ----
         # ⚠️ AvSetMmThreadCharacteristicsW 는 "호출한 스레드"에만 적용된다.
         #    즉 이걸로 게임이 빨라지지는 않는다. 여기서 등록하는 이유는,
         #    게임이 CPU를 꽉 채운 상황에서도 OptiCore의 감시 스레드가 밀리지 않아
         #    종료 감지와 백그라운드 해동이 제때 이뤄지도록 하기 위해서다.
-        #    게임 자체에 적용되는 MMCSS 설정은 [성능 & 게이밍] 탭의
-        #    'Tasks\\Games 프로필 주입'(set_games_task_profile) 쪽이다.
         if opt.mmcss_games:
             self._mmcss = MmcssTask("Games")
             if self._mmcss.begin():
                 self.state.mmcss_applied = True
                 notes.append("MMCSS 'Games' 등록 (감시 스레드)")
 
-        write_log(f"[게임부스터] 세션 시작: {name} (PID {pid}) / " + " | ".join(notes))
+        write_log(f"[게임엔진] Engage: {name} (PID {pid}) / " + " | ".join(notes))
         return self.state
 
-    # ---------------- 감시 ----------------
+    # ---------------- Watch (감시) ----------------
     def is_game_running(self) -> bool:
         """감시 중인 게임이 아직 살아 있는지 확인한다.
 
@@ -423,50 +451,96 @@ class GameBoostSession:
         except Exception:
             return False
 
-    def poll(self) -> Optional[dict]:
+    def poll(self, tagged_always_clean: Optional[Sequence[str]] = None) -> Optional[dict]:
         """
-        감시 주기마다 호출한다. 게임이 끝났으면 정리 결과 dict 를, 아직
-        실행 중이면 None 을 돌려준다.
+        감시 주기마다 호출한다.
 
-        [v2.1.0] 이 함수 안에는 메모리 트림도, 우선순위 조작도 없다.
-        게임이 도는 동안 OptiCore가 하는 일은 "살아 있는지 확인" 뿐이다.
+        [v2.2.0 그레이스 피리어드] 게임이 사라진 것을 처음 감지해도 곧바로
+        종료 처리하지 않는다. poll_interval_sec 는 최소 5초이므로, 다음
+        polling 시점에는 이미 1.5초 그레이스 피리어드가 자연히 지나 있다
+        (time.sleep 으로 UI 스레드를 막지 않고도 요구사항을 만족한다).
+        그 사이에는 {"pending_exit": True} 를 돌려주어 UI가 "종료 확인 중"
+        상태를 표시할 수 있게 한다.
+
+        [v2.1.0] 게임이 살아 있는 동안 OptiCore가 하는 일은 "확인"뿐이다.
+        메모리 트림도, 우선순위 조작도 하지 않는다.
         """
         if not self.state.active:
             return None
-        if self.is_game_running():
-            return None
-        return self.stop(game_exited=True)
 
-    # ---------------- 종료 / 원복 ----------------
-    def stop(self, game_exited: bool = False) -> dict:
-        """적용했던 모든 변경을 되돌린다 (부분 실패해도 나머지는 계속 진행)."""
+        if self.is_game_running():
+            self._exit_detected_at = None
+            self.state.exiting = False
+            return None
+
+        # ---- 여기부터는 프로세스가 더 이상 보이지 않음 ----
+        if self._exit_detected_at is None:
+            self._exit_detected_at = datetime.now()
+            self.state.exiting = True
+            return {"pending_exit": True}
+
+        elapsed = (datetime.now() - self._exit_detected_at).total_seconds()
+        _GRACE_PERIOD_SEC = 1.5
+        if elapsed < _GRACE_PERIOD_SEC:
+            return {"pending_exit": True}
+
+        return self.stop(game_exited=True, tagged_always_clean=tagged_always_clean)
+
+    # ---------------- Disengage (종료 / 원복) ----------------
+    def stop(self, game_exited: bool = False,
+             tagged_always_clean: Optional[Sequence[str]] = None) -> dict:
+        """
+        적용했던 모든 변경을 되돌린다 (부분 실패해도 나머지는 계속 진행).
+
+        [v2.2.0 4단계 자원 회수 순서]
+          1) (poll() 이 이미 처리) 1.5초 그레이스 피리어드
+          2) 커널 대기 메모리 강제 플러시 + 포스트 게임 딥 클린
+             — 아직 동결 해제 전에 실행해야 회수량이 최대가 된다
+          3) 동결된 백그라운드 앱 정상 해동 + 유휴 페이지 정돈
+          4) 백업된 원래 전원 프로필 GUID / 타이머 / MMCSS 원상 복원
+        """
+        global _GLOBAL_ORIGINAL_POWER_SCHEME
+
         if not self.state.active:
             return {"active": False, "resumed": 0, "notes": []}
 
         notes: List[str] = []
         pid = self.state.pid
         name = self.state.name
+        deep_clean_report = None
 
-        # ---- 1) 동결한 백그라운드 앱 해동 (가장 먼저 — 사용자 체감이 가장 큼) ----
+        # ---- 2) 커널 대기 메모리 플러시 + 딥 클린 (게임 종료 + 옵션 켜짐일 때만) ----
+        if game_exited and self.profile.auto_ram_reclaim_on_exit:
+            deep_clean_report = run_deep_clean_pipeline(
+                residual_pids=[], always_clean_names=tagged_always_clean,
+            )
+            notes.append(f"딥 클린: 약 {deep_clean_report.ram_freed_mb}MB 확보")
+
+        # ---- 3) 동결한 백그라운드 앱 해동 + 유휴 페이지 정돈 ----
         resumed, thaw_notes = thaw_processes(self.state.frozen)
+        for item in self.state.frozen:
+            try:
+                empty_working_set(item.pid)
+            except Exception:
+                pass
         self.state.frozen = []
         notes.extend(thaw_notes[:5])
 
-        # ---- 2) CPU affinity 원복 (게임이 아직 살아 있는 수동 중지 상황) ----
+        # ---- CPU affinity 원복 (게임이 아직 살아 있는 수동 중지 상황) ----
         if self.state.pcore_applied and pid and not game_exited:
             ok, msg = restore_affinity(pid, self.state.original_affinity)
             notes.append(f"affinity: {msg}")
         self.state.pcore_applied = False
         self.state.original_affinity = []
 
-        # ---- 3) 우선순위 원복 ----
+        # ---- 우선순위 원복 ----
         if pid and not game_exited and self.options.stabilize_priority:
             try:
                 psutil.Process(pid).nice(psutil.NORMAL_PRIORITY_CLASS)
             except Exception:
                 pass
 
-        # ---- 4) 타이머 / MMCSS 해제 ----
+        # ---- 4) 타이머 / MMCSS / 전원 플랜 원상 복원 ----
         if self._timer:
             self._timer.end()
             self._timer = None
@@ -476,17 +550,27 @@ class GameBoostSession:
             self._mmcss = None
         self.state.mmcss_applied = False
 
+        if self.state.power_scheme_applied and self.state.original_power_scheme_guid:
+            ok, msg = set_active_power_scheme(self.state.original_power_scheme_guid)
+            notes.append(f"전원 플랜 복원: {msg}")
+            _GLOBAL_ORIGINAL_POWER_SCHEME = None
+        self.state.power_scheme_applied = False
+        self.state.original_power_scheme_guid = ""
+
         self.state.active = False
+        self.state.exiting = False
         self.state.pid = None
+        self._exit_detected_at = None
 
         reason = "게임 종료 감지" if game_exited else "사용자 중지"
-        write_log(f"[게임부스터] 세션 종료({reason}): {name} / 해동 {resumed}개")
+        write_log(f"[게임엔진] Disengage({reason}): {name} / 해동 {resumed}개")
 
         return {
             "active": False,
             "game_name": name,
             "game_exited": game_exited,
             "resumed": resumed,
+            "deep_clean": deep_clean_report,
             "notes": notes,
         }
 
@@ -495,6 +579,8 @@ class GameBoostSession:
         """현재 세션 상태를 사람이 읽는 한 줄 요약으로."""
         if not self.state.active:
             return "감시 중이 아닙니다."
+        if self.state.exiting:
+            return f"🟡 종료 확인 중: {self.state.name} (PID {self.state.pid})"
         parts = [f"🟢 감시 중: {self.state.name} (PID {self.state.pid})"]
         if self.state.frozen:
             parts.append(f"동결 {len(self.state.frozen)}개")
@@ -502,7 +588,30 @@ class GameBoostSession:
             parts.append("P-Core 바인딩")
         if self.state.timer_applied:
             parts.append("1ms 타이머")
+        if self.state.power_scheme_applied:
+            parts.append("고성능 전원")
         return " · ".join(parts)
+
+
+def find_running_profile_matches(profiles: Sequence[GameProfile]) -> Optional[Tuple[int, str, GameProfile]]:
+    """[v2.2.0] 상시 감시용: 등록된 게임 프로필 중 지금 실행 중인 것이 있는지 찾는다.
+
+    여러 개가 동시에 켜져 있으면 먼저 발견된 하나만 반환한다(엔진은 한 번에
+    하나의 세션만 관리— 여러 게임을 동시에 부스트할 이유가 없다).
+    """
+    enabled = [p for p in profiles if p.enabled and p.exe_name]
+    if not enabled:
+        return None
+    wanted = {p.exe_name.lower(): p for p in enabled}
+    for proc in psutil.process_iter(attrs=["pid", "name"]):
+        try:
+            name = proc.info["name"] or ""
+            profile = wanted.get(name.lower())
+            if profile:
+                return proc.info["pid"], name, profile
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+    return None
 
 
 def get_cpu_topology_text() -> str:

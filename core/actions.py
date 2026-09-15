@@ -6,31 +6,31 @@ core/actions.py — 시스템을 실제로 "변경"하는 저수준 동작
 
 담당 범위
   - 워킹셋 트림(EmptyWorkingSet), 프로세스 우선순위 조절(nice)
-  - 휴지통 이동(Send2Trash), DNS 캐시 플러시, Nagle 알고리즘
+  - 휴지통 이동(Send2Trash), DNS 캐시 플러시
   - 시스템 복구 지점 생성
-  - 최적화 실행 스레드 OptimizationWorker, 게임 종료 후 즉시 정리
+  - [v2.2.0] run_deep_clean_pipeline — 포스트 게임 딥 클린(2단계 램·시스템
+    자원 강제 반환 파이프라인). 예전 OptimizationWorker/
+    instant_cleanup_after_game_exit(전체 프로세스 무차별 스캔 방식)는
+    v2.2.0에서 완전히 폐기되고 이 함수로 대체되었다.
   - features/* 가 공통으로 쓰는 저수준 헬퍼: _run_cli / _reg_set / _reg_delete_value
 
 ⚠️ 이 모듈은 UI를 전혀 알지 못한다. 결과는 (성공여부, 메시지) 튜플이나
    시그널로만 돌려주고, 팝업을 띄우는 것은 ui/ 계층의 책임이다.
 """
 
-import os
 import time
 import subprocess
-from datetime import datetime
 
 import psutil
-
-from PyQt6.QtCore import QThread, pyqtSignal
 
 from config import (
     IS_WINDOWS, WINREG_AVAILABLE, winreg,
     SEND2TRASH_AVAILABLE, send2trash,
     write_log,
 )
-from core.scanner import is_admin, scan_ram_candidates, scan_gpu_info
-from core.win32 import empty_working_set
+from core.scanner import is_admin
+from core.win32 import empty_working_set, purge_standby_list, trim_system_file_cache
+from models import DeepCleanReport
 
 
 # =====================================================================
@@ -123,59 +123,6 @@ def flush_dns():
         return False, str(e)
 
 
-def set_nagle(disable: bool):
-    """
-    Nagle 알고리즘을 끄거나(핑 최적화) 기본값으로 되돌린다.
-    - HKLM\\...\\Tcpip\\Parameters\\Interfaces 하위 모든 인터페이스에
-      TcpAckFrequency=1, TCPNoDelay=1 값을 설정/삭제한다 (문서화된 표준 기법).
-    - 관리자 권한 필수. 적용 후 네트워크 어댑터 재시작 또는 재부팅이 필요할 수 있다.
-    """
-    if not IS_WINDOWS or not WINREG_AVAILABLE:
-        return False, "Windows 전용 기능입니다."
-    if not is_admin():
-        return False, "관리자 권한이 필요합니다. 프로그램을 관리자 권한으로 다시 실행해주세요."
-
-    base_path = r"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces"
-    changed, failed = 0, 0
-    try:
-        base_key = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, base_path, 0, winreg.KEY_ALL_ACCESS)
-    except Exception as e:
-        return False, f"레지스트리 접근 실패: {e}"
-
-    try:
-        i = 0
-        while True:
-            try:
-                subkey_name = winreg.EnumKey(base_key, i)
-            except OSError:
-                break
-            i += 1
-            try:
-                subkey = winreg.OpenKey(base_key, subkey_name, 0, winreg.KEY_ALL_ACCESS)
-                if disable:
-                    winreg.SetValueEx(subkey, "TcpAckFrequency", 0, winreg.REG_DWORD, 1)
-                    winreg.SetValueEx(subkey, "TCPNoDelay", 0, winreg.REG_DWORD, 1)
-                else:
-                    for value_name in ("TcpAckFrequency", "TCPNoDelay"):
-                        try:
-                            winreg.DeleteValue(subkey, value_name)
-                        except FileNotFoundError:
-                            pass
-                winreg.CloseKey(subkey)
-                changed += 1
-            except Exception:
-                failed += 1
-    finally:
-        winreg.CloseKey(base_key)
-
-    write_log(f"Nagle 알고리즘 {'비활성화' if disable else '기본값 복원'} 적용: 성공 {changed}, 실패 {failed}")
-    msg = (
-        f"{changed}개 네트워크 인터페이스에 적용했습니다 (실패 {failed}개).\n"
-        "완전히 적용되려면 네트워크 어댑터를 재시작하거나 재부팅하세요."
-    )
-    return changed > 0, msg
-
-
 def create_restore_point():
     """PowerShell을 통해 시스템 복구 지점을 생성한다. 관리자 권한 필요."""
     if not IS_WINDOWS:
@@ -208,150 +155,74 @@ def create_restore_point():
         return False, f"오류 발생: {e}"
 
 # =====================================================================
-# 4. 최적화 작업 스레드 (QThread)
+# 4. [v2.2.0] 2단계 램·시스템 자원 강제 반환 파이프라인 — "포스트 게임 딥 클린"
 # =====================================================================
-class OptimizationWorker(QThread):
-    progress_changed = pyqtSignal(int, str)
-    finished_report = pyqtSignal(dict)
+# [v2.2.0 변경 이력] 예전 OptimizationWorker/instant_cleanup_after_game_exit는
+# RAM/CPU 후보를 '무차별'(전체 프로세스를 메모리 크기 임계값으로 스캔)로
+# 찾아 일괄 트림/우선순위 조정하는 방식이었다. 이 방식은 완전히 폐기되었다
+# (요청서 [v2.2.0] 2번 항목 "무차별 워킹셋 강제 트림 축소" 참고).
+#
+# 대신 이 함수는 아래 4단계를 순서대로 실행한다. 1)/4) 단계는 "이 세션에서
+# 막 해동된 프로세스"나 "사용자가 [항상 정리]로 명시적으로 태그한 프로세스"
+# 처럼 범위가 분명한 작은 집합만 건드린다 — 임계값으로 전체 프로세스를
+# 훑는 예전 방식과는 근본적으로 다르다.
+#   1) 잔여 워킹셋 정돈   — 방금 해동/관련된 소수 프로세스만 트림
+#   2) 시스템 대기 메모리 플러시 — 커널 레벨, 전체 시스템 1회 호출
+#   3) 시스템 파일 캐시 워킹셋 정돈 — 커널 레벨, 전체 시스템 1회 호출
+#   4) 가상 메모리(Commit Charge) 누적 완화 — 사용자가 태그한 [항상 정리] 대상만
+def run_deep_clean_pipeline(
+    residual_pids=None,
+    always_clean_names=None,
+) -> DeepCleanReport:
+    """포스트 게임 딥 클린 파이프라인을 실행하고 결과를 DTO로 돌려준다.
 
-    def __init__(self, ram_pids, cpu_pids, temp_files, browser_files, do_dns, do_gpu_scan, parent=None):
-        super().__init__(parent)
-        self.ram_pids = ram_pids
-        self.cpu_pids = cpu_pids
-        self.temp_files = temp_files
-        self.browser_files = browser_files
-        self.do_dns = do_dns
-        self.do_gpu_scan = do_gpu_scan
-
-    def run(self):
-        psutil.cpu_percent(interval=None)  # 워밍업 호출
-        time.sleep(0.2)
-        mem_before = psutil.virtual_memory()
-        cpu_before = psutil.cpu_percent(interval=0.3)
-
-        total_tasks = (
-            len(self.ram_pids) + len(self.cpu_pids) + len(self.temp_files)
-            + len(self.browser_files) + (1 if self.do_dns else 0) + 1
-        )
-        total_tasks = max(total_tasks, 1)
-        done = 0
-
-        ram_trimmed_count = 0
-        cpu_deprioritized = []
-        cpu_reclaimed_pct = 0.0
-        files_deleted = 0
-        bytes_deleted = 0
-        browser_files_deleted = 0
-        browser_bytes_deleted = 0
-        dns_result = None
-
-        # ---- 1) RAM 워킹셋 트림 ----
-        for pid, name, mem_mb in self.ram_pids:
-            self.progress_changed.emit(int(done / total_tasks * 100), f"RAM 정리 중: {name}")
-            if trim_process_working_set(pid):
-                ram_trimmed_count += 1
-                write_log(f"RAM 워킹셋 트림 성공: {name} (PID {pid}, {mem_mb}MB)")
-            else:
-                write_log(f"RAM 워킹셋 트림 실패(건너뜀): {name} (PID {pid})")
-            done += 1
-
-        # ---- 2) CPU 우선순위 낮추기 ----
-        for pid, name, cpu_pct in self.cpu_pids:
-            self.progress_changed.emit(int(done / total_tasks * 100), f"CPU 우선순위 조정 중: {name}")
-            if lower_process_priority(pid):
-                cpu_deprioritized.append((pid, name))
-                cpu_reclaimed_pct += cpu_pct
-                write_log(f"CPU 우선순위 낮춤: {name} (PID {pid}, {cpu_pct}%)")
-            else:
-                write_log(f"CPU 우선순위 조정 실패(건너뜀): {name} (PID {pid})")
-            done += 1
-
-        # ---- 3) 임시 파일 휴지통 이동 ----
-        for fpath in self.temp_files:
-            self.progress_changed.emit(int(done / total_tasks * 100), "SSD 캐시 정리 중...")
-            try:
-                fsize = os.path.getsize(fpath)
-            except Exception:
-                fsize = 0
-            if move_file_to_trash(fpath):
-                files_deleted += 1
-                bytes_deleted += fsize
-                write_log(f"파일 휴지통 이동: {fpath} ({fsize} bytes)")
-            done += 1
-
-        # ---- 4) 브라우저 캐시 정리 ----
-        for fpath in self.browser_files:
-            self.progress_changed.emit(int(done / total_tasks * 100), "브라우저 캐시 정리 중...")
-            try:
-                fsize = os.path.getsize(fpath)
-            except Exception:
-                fsize = 0
-            if move_file_to_trash(fpath):
-                browser_files_deleted += 1
-                browser_bytes_deleted += fsize
-                write_log(f"브라우저 캐시 휴지통 이동: {fpath} ({fsize} bytes)")
-            done += 1
-
-        # ---- 5) DNS 캐시 초기화 ----
-        if self.do_dns:
-            self.progress_changed.emit(int(done / total_tasks * 100), "DNS 캐시 초기화 중...")
-            success, msg = flush_dns()
-            dns_result = success
-            done += 1
-
-        # ---- 6) GPU 정보 조회 (조치 없음, 정보만) ----
-        self.progress_changed.emit(int(done / total_tasks * 100), "GPU 상태 확인 중...")
-        gpu_info = scan_gpu_info() if self.do_gpu_scan else None
-        done += 1
-        self.progress_changed.emit(100, "완료")
-
-        # [버그 수정] RAM 트림 후 OS가 메모리 통계를 갱신할 시간을 1.5초로 늘려서 부여
-        time.sleep(1.5)
-        mem_after = psutil.virtual_memory()
-        cpu_after = psutil.cpu_percent(interval=0.3)
-
-        report = {
-            "ram_before_mb": round((mem_before.total - mem_before.available) / (1024 * 1024)),
-            "ram_after_mb": round((mem_after.total - mem_after.available) / (1024 * 1024)),
-            "ram_freed_mb": max(0, round((mem_after.available - mem_before.available) / (1024 * 1024))),
-            "ram_trimmed_process_count": ram_trimmed_count,
-            "cpu_before_pct": cpu_before,
-            "cpu_after_pct": cpu_after,
-            "cpu_reclaimed_pct": min(round(cpu_reclaimed_pct, 1), 100.0),
-            "cpu_deprioritized": cpu_deprioritized,
-            "disk_freed_bytes": bytes_deleted,
-            "disk_freed_files": files_deleted,
-            "browser_freed_bytes": browser_bytes_deleted,
-            "browser_freed_files": browser_files_deleted,
-            "dns_flushed": dns_result,
-            "gpu_info": gpu_info,
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        }
-        self.finished_report.emit(report)
-
-
-def instant_cleanup_after_game_exit(previously_deprioritized, excluded_set=None):
-    """게임 종료 감지 즉시 실행되는 자동 정리 (우선순위 원복 + RAM 즉시 트림)."""
+    residual_pids       : 1단계에서 트림할 PID 목록 (예: 방금 해동된 프로세스)
+    always_clean_names   : 4단계 대상. optimizer_settings["process_tags"]에서
+                            ProcessTag.ALWAYS_CLEAN 로 지정된 프로세스 이름들.
+    """
     mem_before = psutil.virtual_memory()
+    report = DeepCleanReport()
 
-    restored_count = 0
-    for pid, name in previously_deprioritized:
-        if restore_process_priority(pid):
-            restored_count += 1
-            write_log(f"[자동] 게임 종료 감지 - CPU 우선순위 원복: {name} (PID {pid})")
-
-    ram_candidates = scan_ram_candidates(intensity=3, excluded_set=excluded_set) if IS_WINDOWS else []
-    trimmed_count = 0
-    for pid, name, mem_mb in ram_candidates:
+    # ---- 1) 잔여 워킹셋 정돈 ----
+    for pid in (residual_pids or []):
         if trim_process_working_set(pid):
-            trimmed_count += 1
-            write_log(f"[자동] 게임 종료 감지 - RAM 즉시 트림: {name} (PID {pid}, {mem_mb}MB)")
+            report.residual_trim_count += 1
 
-    time.sleep(0.5)
+    # ---- 2) 시스템 대기 메모리 플러시 ----
+    ok2, msg2 = purge_standby_list()
+    report.standby_flush_ok = ok2
+    report.standby_flush_message = msg2
+    write_log(f"[딥클린] 대기 메모리 플러시: {msg2}")
+
+    # ---- 3) 시스템 파일 캐시 워킹셋 정돈 ----
+    ok3, msg3 = trim_system_file_cache()
+    report.file_cache_trim_ok = ok3
+    report.file_cache_trim_message = msg3
+    write_log(f"[딥클린] 파일 캐시 정돈: {msg3}")
+
+    # ---- 4) 가상 메모리(Commit Charge) 누적 완화 — [항상 정리] 태그 대상만 ----
+    wanted = {n.lower() for n in (always_clean_names or []) if n}
+    if wanted:
+        for proc in psutil.process_iter(attrs=["pid", "name"]):
+            try:
+                name = (proc.info["name"] or "").lower()
+                if name in wanted and trim_process_working_set(proc.info["pid"]):
+                    report.tagged_trim_count += 1
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+
+    time.sleep(1.0)  # OS가 메모리 통계를 갱신할 시간을 준다
     mem_after = psutil.virtual_memory()
-    freed_mb = max(0, round((mem_after.available - mem_before.available) / (1024 * 1024)))
+    report.ram_before_mb = round((mem_before.total - mem_before.available) / (1024 * 1024))
+    report.ram_after_mb = round((mem_after.total - mem_after.available) / (1024 * 1024))
+    report.ram_freed_mb = max(0, round((mem_after.available - mem_before.available) / (1024 * 1024)))
 
-    return {"restored_count": restored_count, "trimmed_count": trimmed_count, "freed_mb": freed_mb}
+    write_log(
+        f"[딥클린] 완료 — 잔여 트림 {report.residual_trim_count}개, "
+        f"태그 트림 {report.tagged_trim_count}개, 확보 약 {report.ram_freed_mb}MB"
+    )
+    return report
+
 
 def _run_cli(cmd, timeout=30, shell=False):
     """

@@ -28,12 +28,89 @@
     ▶ 시스템 & 디스크 정밀 정리:
       - GPU 셰이더 캐시 (NVIDIA DXCache/GLCache, AMD, Intel) 원클릭 정리
       - 그래픽 드라이버 설치 잔여물 및 크래시 덤프(*.dmp) 정리
-    ▶ Gemini AI 연동 심화:
-      - 실시간 PC 점유율 기반 자연어 진단 리포트 대시보드 카드
-      - 알 수 없는 시작프로그램/서비스의 안전성 및 위험도 실시간 분석
+    ▶ 게임 라이프사이클 엔진 심화 [v2.2.0]:
+      - 여러 게임을 동시에 감시할 때의 우선순위 규칙(현재는 1개 세션만 지원)
+      - 프로세스 & 정책 탭의 Tier0/Tier1/Tier2 DB에 사용자 신고 기반 갱신
 
  [주요 변경 이력]
  =====================================================================
+ v2.2.0 (6탭 통합 재편 + 로컬 휴리스틱 분류기 + 커널 자원 반환 파이프라인
+         + 게임 라이프사이클 자동화 엔진 + 무결성 검사)
+   작업 범위: 요청서 [OptiCore v2.2.0 기능 개편 및 6탭 통합 + 무결성 검사
+   지침]의 1~6번 항목 전부.
+
+   [1. 레거시/외부 API 의존 기능 6종 완전 삭제]
+   - Google Gemini AI 연동 전면 제거: ai/ 디렉터리 삭제, gemini_api_key /
+     gemini_precheck_enabled 설정 키 삭제, 사전 점검 창의 AI 조언 UI 삭제.
+     기존 [🚀 원클릭 최적화] 탭의 사전 점검(PrecheckDialog) 자체가
+     대시보드/프로세스&정책 탭으로 재편되며 함께 정리되었다.
+   - Multimedia SystemProfile(NetworkThrottlingIndex/SystemResponsiveness)
+     및 SystemProfile\\Tasks\\Games 레지스트리 주입/복원 코드 삭제
+     (features/tweaks.py).
+   - 전역 Nagle 알고리즘 해제(TcpAckFrequency/TCPNoDelay) 삭제 — 설정 키
+     nagle_disabled 도 함께 삭제.
+   - BCD 타이머 부팅 파라미터(disabledynamictick/useplatformtick/
+     useplatformclock) 조작 함수 삭제.
+   - Windows DWM 시각 효과(VisualFXSetting) 간소화 코드 삭제.
+   - 무차별 워킹셋 강제 트림(EmptyWorkingSet) 전면 폐기: OptimizationWorker
+     (RAM/CPU 후보를 메모리 임계값으로 스캔해 일괄 트림하던 기존 방식),
+     instant_cleanup_after_game_exit, features/game_booster의
+     pre_game_cleanup(게임 시작 직전 강제 트림)을 모두 삭제했다. 이 자리는
+     아래 2번 항목의 커널 레벨 파이프라인이 대신한다.
+
+   [2. 로컬 규칙·휴리스틱 기반 프로세스 분류기 (Gemini 대체)]
+   - models.ProcessTier: Tier0(절대 보호)/Tier1(주의)/Tier2(최적화 권장)
+     3단계 등급 + models.ProcessTag: 사용자 커스텀 태그([항상 정리] /
+     [게임 중 동결] / [절대 건드리지 않음]), optimizer_settings.json 의
+     "process_tags" 에 원자적으로 저장된다 (프로세스 & 정책 탭).
+
+   [3. 2단계 램·시스템 자원 강제 반환 파이프라인]
+   - core/win32.py: purge_standby_list() — NtSetSystemInformation
+     (SystemMemoryListInformation, MemoryPurgeStandbyList)로 대기 메모리를
+     커널 레벨에서 1회 호출로 전부 반환한다. SeProfileSingleProcessPrivilege
+     토큰 권한 상향 포함.
+   - core/win32.py: trim_system_file_cache() — SetSystemFileCacheSize 로
+     시스템 파일 캐시 워킹셋을 정돈한다. SeIncreaseQuotaPrivilege 필요.
+   - core/actions.run_deep_clean_pipeline(): 1) 잔여 워킹셋 정돈
+     2) 시스템 대기 메모리 플러시 3) 시스템 파일 캐시 워킹셋 정돈
+     4) [항상 정리] 태그 대상 한정 워킹셋 정돈(가상 메모리 누적 완화)
+     순으로 실행하는 단일 파이프라인. models.DeepCleanReport DTO로 결과를
+     돌려준다. 대시보드의 [포스트 게임 딥 클린] 수동 버튼과 게임 라이프사이클
+     엔진의 Disengage 단계에서 공용으로 쓰인다.
+
+   [4. 게임 라이프사이클 자동화 엔진]
+   - models.GameProfile 신규: 게임별로 고성능 전원 / 1ms 타이머 / 백그라운드
+     동결 / P-Core 바인딩 / 종료 시 자동 RAM 회수를 개별 설정한다
+     (optimizer_settings["game_profiles"]).
+   - Watcher: features.game_booster.find_running_profile_matches() 가
+     poll_interval_sec(최소 5초)마다 등록된 프로필의 실행 여부를 저부하로
+     확인한다 (상시 감시 스위치 game_booster.always_watch).
+   - Engage: core/win32의 PowerGetActiveScheme/PowerSetActiveScheme 네이티브
+     호출로 기존 전원 프로필 GUID를 백업한 뒤 Windows 기본 "고성능" 플랜으로
+     전환(HIGH_PERFORMANCE_POWER_GUID) + 1ms 타이머 + MMCSS "Games" 등록 +
+     Tier2 백그라운드 앱 일시 동결(NtSuspendProcess) + 하이브리드 CPU
+     P-Core 바인딩을 프로필 설정에 따라 선택 적용한다.
+   - Disengage: 정상 종료/크래시 감지 후 1.5초 그레이스 피리어드(블로킹
+     sleep 없이, poll_interval_sec ≥ 5초인 다음 polling 시점을 그대로
+     활용) → 딥 클린 파이프라인 실행(아직 동결 해제 전이라 회수량이 최대) →
+     동결된 백그라운드 앱 해동(NtResumeProcess) + 유휴 페이지 정돈 →
+     백업된 전원 프로필 GUID/타이머/MMCSS 원상 복원 순으로 진행한다.
+   - 3중 안전망(atexit, excepthook, closeEvent)이 동결 해동뿐 아니라
+     전원 프로필 복원까지 함께 보장하도록 확장했다(_GLOBAL_ORIGINAL_POWER_SCHEME).
+
+   [5. UI 6탭 통합 재편]
+   - 기존 10개 탭(🚀 원클릭 최적화/📊 성능 대시보드/🎮 성능 & 게이밍/
+     🧹 블로트웨어 제거/🗂 시작 프로그램/🧽 디스크 정리+/🩺 진단 & 복원/
+     💡 전문가 팁 & 네트워크/🛡 화이트리스트 관리/⚙️ 설정)를 6개로 통합했다.
+       📊 대시보드 / 🎮 게임 라이프사이클 엔진 / ⚡ 프로세스 & 정책 /
+       🧹 윈도우 정리(블로트웨어+시작프로그램+디스크정리+ 서브탭 3개) /
+       🩺 진단 & 도구(시스템 도구+진단복구 통합) / ⚙️ 설정
+   - 설정 탭에 스마트 대기 메모리 자동 플러시 임계치, 글로벌 단축키
+     (RegisterHotKey 기반) 옵션을 신설했다.
+
+   [6. 코드 무결성 자체 검사]
+   - 본 응답 하단 체크리스트 참고.
+
  v2.1.0 (종합 리팩토링 — Win32 Native 전환 + 비침습 게이밍 튜닝 + 안정성)
    작업 범위: 요청서 [OptiCore v2.1.0 종합 리팩토링 및 게임 최적화·안정성
    전면 개편 지침]의 1~5번 항목 전부. 요청 사항을 모두 구현했으므로
@@ -269,41 +346,48 @@
    저장소: https://github.com/JeulGemI/OptiCore
 
  =====================================================================
- [모듈 구조 — v2.0.0에서 분리, v2.1.0에서 3개 추가]
+ [모듈 구조 — v2.0.0에서 분리, v2.1.0에서 3개 추가, v2.2.0에서 ai/ 제거]
  =====================================================================
    OptiCore.py            진입점(main). 이 헤더 주석의 원본 보관소이자
                           단일 인스턴스 검사 / 전역 예외 처리기 /
                           QApplication 실행 담당. 로직은 두지 않는다.
-   models.py              [v2.1.0 신규] DTO(@dataclass) 정의. 프로젝트 내부의
-                          어떤 모듈도 import 하지 않는 최하위 계층.
+   models.py              [v2.1.0 신규, v2.2.0 확장] DTO(@dataclass) 정의.
+                          프로젝트 내부의 어떤 모듈도 import 하지 않는
+                          최하위 계층. GameProfile/ProcessTier/ProcessTag/
+                          DeepCleanReport 가 v2.2.0에서 추가되었다.
    config.py              전역 상수(APP_VERSION 등), 설정 원자적 로드/저장,
                           로그(write_log, 로테이션), resource_path
    themes.py              테마 8종 정의(THEMES) + QSS 생성기
    updater.py             공개 GitHub Releases 조회/다운로드/안전 교체
-   core/win32.py          [v2.1.0 신규] Win32 Native 래퍼 — TimerResolution,
-                          MMCSS, NtSuspend/Resume, Mutex, P-Core 탐지
+   core/win32.py          [v2.1.0 신규, v2.2.0 확장] Win32 Native 래퍼 —
+                          TimerResolution, MMCSS, NtSuspend/Resume, Mutex,
+                          P-Core 탐지, purge_standby_list/
+                          trim_system_file_cache(딥 클린), 전원 플랜 전환
    core/scanner.py        CPU·RAM·SSD·브라우저·GPU 스캔 (읽기 전용)
-   core/actions.py        워킹셋 트림, 우선순위, 휴지통, DNS, Nagle,
-                          복구 지점, OptimizationWorker, _run_cli/_reg_set
+   core/actions.py        워킹셋 트림, 우선순위, 휴지통, DNS, 복구 지점,
+                          [v2.2.0] run_deep_clean_pipeline, _run_cli/_reg_set
    features/debloat.py    AppX 블로트웨어 스캔·제거, 텔레메트리 차단
    features/startup.py    시작 프로그램 스캔/토글/삭제
-   features/tweaks.py     Multimedia SystemProfile, Tasks\\Games, Nagle,
-                          BCD 타이머, 전원/시각효과/Game DVR, PerfTweakTask
-   features/game_booster.py [v2.1.0 신규] 비침습 게임 부스트 세션,
-                          P-Core 바인딩, 백그라운드 동결/해동
+   features/tweaks.py     [v2.2.0 축소] CPU 스케줄링/전원/Game DVR,
+                          PerfTweakTask (Multimedia/Tasks\\Games/Nagle/BCD/
+                          시각효과는 v2.2.0에서 완전 삭제됨)
+   features/game_booster.py [v2.1.0 신규, v2.2.0 "게임 라이프사이클 엔진"
+                          으로 확장] Watcher/Engage/Disengage, GameProfile
+                          기반 세션, 전원 플랜 백업/복원, 그레이스 피리어드
    features/diagnostics.py sfc/DISM, 원클릭 순정 복원, 디스크 정리+
-   ai/gemini_advisor.py   Google Gemini API 연동
-   ui/dialogs.py          사전 점검/진행률/스캔 팝업, OSD, 아이콘 로더
-   ui/extended_tabs.py    확장 기능 5개 탭 UI 빌더(ExtendedFeaturesMixin)
-   ui/main_window.py      MainWindow — 10개 탭 조립, 트레이, 타이머
+   ui/dialogs.py          진행률/스캔 팝업, OSD, 아이콘 로더
+   ui/extended_tabs.py    "윈도우 정리"/"진단 & 도구" 탭 UI 빌더
+                          (ExtendedFeaturesMixin)
+   ui/main_window.py      MainWindow — 6개 탭 조립, 트레이, 타이머,
+                          글로벌 단축키
 
    [import 방향 — 순환 참조 금지]
-     models  ←  config  ←  themes / updater / core / ai
+     models  ←  config  ←  themes / updater / core
      config  ←  core/win32  ←  core/actions  ←  features/*
      core/scanner  ←  core/actions
      features/tweaks, features/debloat  ←  features/diagnostics
-     config, ai  ←  ui/dialogs
-     config, core, features  ←  ui/extended_tabs
+     core/win32, core/actions  ←  features/game_booster
+     config, core, features  ←  ui/dialogs, ui/extended_tabs
      위 전부  ←  ui/main_window  ←  OptiCore.py
    화살표는 "왼쪽이 오른쪽에 의해 import 됨"을 뜻합니다. 역방향 import를
    추가하면 즉시 순환 참조가 되므로 절대 만들지 마세요. 하위 모듈에서
@@ -312,46 +396,29 @@
  =====================================================================
  [AI 연동 메모 — 다른 Claude 세션은 이 섹션을 읽고 참고할 것]
  =====================================================================
- 상태: ✅ Google Gemini API 연동은 v2.0.0에서 구현 완료.
- 구현 위치: ai/gemini_advisor.py
-   - GeminiAdvisorThread: 사전 점검 창에서 체크한 항목을 요약해 Gemini에
-     보내고 [권장 | 주의 | 제외] 판단과 종합 의견을 받아온다.
-   - GeminiConnectionTestThread: 설정 탭 [연결 테스트] 버튼 전용.
- API 키 정책 (중요):
-   - 소스코드 하드코딩 절대 금지. optimizer_settings.json의 "gemini_api_key"
-     또는 환경변수 GEMINI_API_KEY 에서만 읽는다.
-   - 키는 URL 쿼리스트링이 아니라 x-goog-api-key 헤더로 전송한다.
-   - optimizer_settings.json / optimizer_log.txt 는 반드시 .gitignore 처리.
-   - 로그·오류 메시지에 키가 남지 않도록 마스킹되어 있다.
- 모델 수명 정책 (v2.0.1 추가 — 다음 세션은 반드시 읽을 것):
-   - Google은 Gemini 모델을 주기적으로 종료하며, 종료된 모델로 요청하면
-     HTTP 404 "This model ... is no longer available" 가 돌아온다.
-   - 모델을 바꿀 때는 ai/gemini_advisor.py의 GEMINI_MODEL 상수 한 줄만
-     고치면 된다. UI 라벨은 이 상수를 읽어 자동 갱신된다.
-   - 새 모델을 고르기 전에 아래 문서에서 "현재 제공 중인지 + 종료 예정일이
-     충분히 남았는지"를 반드시 확인할 것. 기억에 의존하지 말 것.
-       모델 목록: https://ai.google.dev/gemini-api/docs/models
-       단종 일정: https://ai.google.dev/gemini-api/docs/deprecations
-   - 이미 종료된 모델(참고): gemini-1.5-*(2025-09-29),
-     gemini-2.0-flash / 2.0-flash-lite(2026-06-01).
-     종료 예정: gemini-2.5-flash(2026-10-16 예정).
+ 상태: ❌ Google Gemini API 연동은 v2.2.0에서 완전히 제거되었습니다.
+   ai/ 디렉터리 자체가 삭제되었으므로 다시 만들지 마세요. 프로세스 안전성
+   판단은 이제 models.ProcessTier(규칙 기반 3단계 등급) +
+   optimizer_settings["process_tags"](사용자 커스텀 태그)가 담당합니다
+   (⚡ 프로세스 & 정책 탭). 사용자가 명시적으로 "AI 연동을 다시 붙이자"고
+   요청하기 전까지는 Gemini/외부 API 관련 코드를 추가하지 마세요.
+   과거 구현 이력은 위 [주요 변경 이력]의 v2.0.0/v2.0.1/v1.2.0 항목에
+   그대로 남겨두었습니다(헤더 보존 규칙 4번 — 삭제하지 않음).
 
  [필요 라이브러리 설치]
    pip install PyQt6 psutil Send2Trash
    (선택) NVIDIA GPU 정보: pip install nvidia-ml-py
-   ※ Gemini 연동은 표준 라이브러리(urllib)만 사용하므로 추가 설치가 없습니다.
-   ※ Win32 Native 기능(core/win32.py)도 ctypes 표준 라이브러리만 씁니다.
+   ※ Win32 Native 기능(core/win32.py)은 ctypes 표준 라이브러리만 씁니다.
 
  [주의]
    - RAM/CPU 실측 조작, 레지스트리 조작, 복구 지점 생성, 확장 기능 상당수는
      Windows 전용입니다. 다른 OS에서는 해당 기능이 자동 비활성화됩니다.
    - 레지스트리/서비스/전원/시작프로그램 조작 대부분은 관리자 권한이 필요합니다.
-   - optimizer_settings.json 에는 Gemini API 키가 평문으로 저장됩니다.
+   - optimizer_settings.json 에는 게임 프로필/화이트리스트 등 개인 설정이 저장됩니다.
      이 파일과 optimizer_log.txt 는 절대 GitHub에 커밋하지 마세요 (.gitignore 필수).
 =====================================================================
 """
 
-import os
 import sys
 import ctypes
 import traceback

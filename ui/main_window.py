@@ -32,6 +32,7 @@ import psutil
 
 from PyQt6.QtCore import (
     Qt, QTimer, QThreadPool, QThread, pyqtSignal, QAbstractNativeEventFilter,
+    QSize,
 )
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
@@ -39,7 +40,7 @@ from PyQt6.QtWidgets import (
     QLabel, QPushButton, QCheckBox, QTabWidget, QGroupBox, QFrame,
     QListWidget, QListWidgetItem, QDialog, QProgressBar, QMessageBox,
     QScrollArea, QTextEdit, QComboBox, QSystemTrayIcon, QMenu,
-    QLineEdit, QSpinBox,
+    QLineEdit, QSpinBox, QInputDialog, QSizePolicy,
 )
 
 from config import (
@@ -429,8 +430,13 @@ class MainWindow(ExtendedFeaturesMixin, QMainWindow):
     # Tab: 📊 대시보드
     # ===================================================================
     def build_tab_dashboard(self):
+        # [v2.2.1] 리포트/조치 내역이 길어지면 잘리지 않도록 탭 전체를
+        # QScrollArea로 감싼다 (🎮 게임 라이프사이클 엔진 / ⚙️ 설정 탭과 동일한 패턴).
         tab = QWidget()
-        layout = QVBoxLayout(tab)
+        outer_scroll = QScrollArea()
+        outer_scroll.setWidgetResizable(True)
+        content = QWidget()
+        layout = QVBoxLayout(content)
 
         gauge_box = QGroupBox("📊 실시간 시스템 상태")
         gauge_layout = QGridLayout(gauge_box)
@@ -448,6 +454,7 @@ class MainWindow(ExtendedFeaturesMixin, QMainWindow):
         status_box = QGroupBox("🎮 게임 감시 상태")
         status_layout = QVBoxLayout(status_box)
         self.dash_game_status_label = QLabel("감시 중이 아닙니다.")
+        self.dash_game_status_label.setWordWrap(True)
         status_layout.addWidget(self.dash_game_status_label)
         layout.addWidget(status_box)
 
@@ -469,7 +476,10 @@ class MainWindow(ExtendedFeaturesMixin, QMainWindow):
         self.dash_content = QTextEdit()
         self.dash_content.setReadOnly(True)
         self.dash_content.setPlainText("아직 실행된 딥 클린이 없습니다.")
+        # [v2.2.1] 고정 높이 대신 최소 높이 + Expanding 정책으로, 리포트가 길어지면
+        # 자체 스크롤(QTextEdit 내장)과 함께 탭 전체 스크롤로도 내용이 잘리지 않는다.
         self.dash_content.setMinimumHeight(110)
+        self.dash_content.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         layout.addWidget(self.dash_content)
 
         btn_layout = QHBoxLayout()
@@ -488,6 +498,7 @@ class MainWindow(ExtendedFeaturesMixin, QMainWindow):
         layout.addWidget(history_label)
         self.history_list = QListWidget()
         self.history_list.setMinimumHeight(200)
+        self.history_list.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         layout.addWidget(self.history_list)
 
         self.dash_timer = QTimer(self)
@@ -496,6 +507,9 @@ class MainWindow(ExtendedFeaturesMixin, QMainWindow):
         self.dash_timer.start()
         self.refresh_dashboard_gauges()
 
+        outer_scroll.setWidget(content)
+        outer_layout = QVBoxLayout(tab)
+        outer_layout.addWidget(outer_scroll)
         return tab
 
     def refresh_dashboard_gauges(self):
@@ -584,6 +598,11 @@ class MainWindow(ExtendedFeaturesMixin, QMainWindow):
         if not hasattr(self, "history_list"):
             return
         self.history_list.clear()
+        # [v2.2.1] 커스텀 행 위젯을 쓰는 QListWidget은 setWordWrap()만으로는
+        # 줄바꿈되지 않는다(그 옵션은 item.text() 렌더링에만 적용됨). 라벨에
+        # setWordWrap(True)를 직접 걸고, 실제 줄바꿈 폭 기준으로 필요한 높이를
+        # QFontMetrics로 계산해 sizeHint에 반영해야 긴 조치 설명이 잘리지 않는다.
+        viewport_width = self.history_list.viewport().width() or self.history_list.width() or 360
         for entry in self.action_history:
             item = QListWidgetItem(self.history_list)
             row_widget = QWidget()
@@ -591,7 +610,18 @@ class MainWindow(ExtendedFeaturesMixin, QMainWindow):
             row_layout.setContentsMargins(4, 2, 4, 2)
 
             label = QLabel(f"[{entry['time']}] {entry['desc']}")
+            label.setWordWrap(True)
+            label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
             row_layout.addWidget(label, stretch=1)
+
+            # 오른쪽에 붙는 버튼/상태 라벨 폭(대략)을 뺀 나머지가 텍스트가 실제로
+            # 줄바꿈될 수 있는 폭이다. 넉넉히 빼서 버튼과 겹쳐 잘리는 것도 방지한다.
+            available_text_width = max(120, viewport_width - 140)
+            wrapped_rect = label.fontMetrics().boundingRect(
+                0, 0, available_text_width, 0, Qt.TextFlag.TextWordWrap, label.text()
+            )
+            row_height = max(30, wrapped_rect.height() + 14)
+            item.setSizeHint(QSize(viewport_width, row_height))
 
             if entry["revert_type"] == "trash_info":
                 btn = QPushButton("휴지통 열기")
@@ -612,7 +642,6 @@ class MainWindow(ExtendedFeaturesMixin, QMainWindow):
                 na_label.setStyleSheet("color:#666;")
                 row_layout.addWidget(na_label)
 
-            item.setSizeHint(row_widget.sizeHint())
             self.history_list.setItemWidget(item, row_widget)
 
     def thaw_frozen_now(self, entry):
@@ -676,6 +705,7 @@ class MainWindow(ExtendedFeaturesMixin, QMainWindow):
         status_box = QGroupBox("현재 상태")
         status_layout = QVBoxLayout(status_box)
         self.game_status_label = QLabel("감시 중이 아닙니다.")
+        self.game_status_label.setWordWrap(True)
         status_layout.addWidget(self.game_status_label)
         stop_btn = QPushButton("■ 지금 중지 (수동 원복)")
         stop_btn.setObjectName("secondaryButton")
@@ -687,6 +717,8 @@ class MainWindow(ExtendedFeaturesMixin, QMainWindow):
         profile_box = QGroupBox("등록 게임 프로필")
         profile_layout = QVBoxLayout(profile_box)
         self.profile_list = QListWidget()
+        self.profile_list.setToolTip("더블 클릭하면 표시 이름을 바로 수정할 수 있습니다.")
+        self.profile_list.itemDoubleClicked.connect(self.on_rename_game_profile)
         profile_layout.addWidget(self.profile_list)
 
         btn_row = QHBoxLayout()
@@ -844,6 +876,32 @@ class MainWindow(ExtendedFeaturesMixin, QMainWindow):
         self._save_game_profiles(profiles)
         self.refresh_game_profile_list()
         write_log(f"게임 프로필 삭제: {removed.exe_name}")
+
+    def on_rename_game_profile(self, item: QListWidgetItem):
+        """[v2.2.1] 등록 게임 목록에서 더블 클릭하면 표시 이름만 바로 인라인 수정한다.
+
+        실행 파일명(exe_name)은 오등록 방지를 위해 여기서는 건드리지 않는다
+        (바꾸려면 [수정] 버튼으로 창 선택기를 다시 열어야 한다).
+        """
+        idx = item.data(Qt.ItemDataRole.UserRole)
+        profiles = self._game_profiles()
+        if idx is None or not (0 <= idx < len(profiles)):
+            return
+        profile = profiles[idx]
+        new_name, ok = QInputDialog.getText(
+            self, "표시 이름 변경", "새 표시 이름을 입력하세요:",
+            QLineEdit.EchoMode.Normal, profile.display_name or profile.exe_name,
+        )
+        if not ok:
+            return
+        new_name = new_name.strip()
+        if not new_name:
+            QMessageBox.warning(self, "입력 필요", "표시 이름을 비워둘 수 없습니다.")
+            return
+        profile.display_name = new_name
+        self._save_game_profiles(profiles)
+        self.refresh_game_profile_list()
+        write_log(f"게임 프로필 표시 이름 변경: {profile.exe_name} → {new_name}")
 
     def on_toggle_game_profile_enabled(self):
         idx = self._selected_profile_index()

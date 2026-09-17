@@ -22,17 +22,20 @@ ui/dialogs.py — 공용 팝업 / 오버레이 / 화면 텍스트
   클린 실행 등)에서 계속 쓰이므로 그대로 남겨두었다.
 """
 
+import os
+
 import psutil
 
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
-    QApplication, QWidget, QVBoxLayout, QFormLayout, QLabel,
+    QApplication, QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QLabel,
     QDialog, QProgressBar, QStyle, QLineEdit, QCheckBox,
-    QDialogButtonBox,
+    QDialogButtonBox, QComboBox, QPushButton, QFileDialog, QMessageBox,
 )
 
 from config import ICON_FILENAME, ICON_FILENAME_V2, resource_path
+from core.win32 import get_visible_window_processes
 from models import GameProfile
 
 
@@ -190,26 +193,61 @@ OptiCore 기능 도움말
 class GameProfileDialog(QDialog):
     """🎮 게임 라이프사이클 엔진 탭의 [+ 게임 추가] / [수정] 팝업.
 
-    실행 파일명(exe_name)만 필수이고 나머지는 GameProfile 기본값을 따른다.
+    [v2.2.1 개편] 실행 파일명을 사용자가 직접 텍스트로 입력하게 하면 런처
+    클라이언트(RiotClientServices.exe, Battle.net.exe 등)와 실제 3D 렌더링
+    바이너리를 헷갈려 오등록하기 쉽다. 그래서 OBS의 '게임 캡처' 선택기처럼
+    화면에 실제로 보이는 창 목록에서 직접 고르는 방식으로 바꿨다. 게임이
+    꺼져 있을 때를 위해 파일 탐색기로 직접 .exe를 찾는 폴백도 제공한다.
+
+    실행 창(또는 직접 찾은 .exe)에서 얻은 실제 바이너리 이름은 exe_name에,
+    사용자가 정하거나 자동으로 채워진 이름은 display_name에 분리 저장된다.
     """
 
     def __init__(self, profile: GameProfile = None, parent=None):
         super().__init__(parent)
         self.setWindowTitle("게임 프로필" + (" 수정" if profile else " 추가"))
-        self.setMinimumWidth(420)
+        self.setMinimumWidth(460)
+        self._editing_existing = profile is not None
         profile = profile or GameProfile()
 
+        self._selected_exe_name = profile.exe_name
+        self._selected_full_path = ""
+
         layout = QVBoxLayout(self)
+
+        select_desc = QLabel(
+            "실행 중인 게임의 창을 목록에서 선택하세요 (OBS 게임 캡처와 같은 방식).\n"
+            "런처(RiotClientServices.exe, Battle.net.exe 등)가 아니라 실제 게임 창을 고르세요."
+        )
+        select_desc.setWordWrap(True)
+        select_desc.setStyleSheet("color:#9a9ab0;")
+        layout.addWidget(select_desc)
+
+        self.window_combo = QComboBox()
+        self.window_combo.setMinimumWidth(320)
+        layout.addWidget(self.window_combo)
+
+        picker_btn_row = QHBoxLayout()
+        self.refresh_btn = QPushButton("🔄 목록 새로고침")
+        self.refresh_btn.setObjectName("secondaryButton")
+        self.refresh_btn.setToolTip("게임을 켠 뒤 눌러서 창 목록을 다시 스캔합니다.")
+        self.refresh_btn.clicked.connect(self._refresh_window_list)
+        self.browse_btn = QPushButton("📂 파일 직접 찾기(.exe)")
+        self.browse_btn.setObjectName("secondaryButton")
+        self.browse_btn.setToolTip("게임이 실행 중이 아닐 때, 설치 폴더에서 실행 파일을 직접 선택합니다.")
+        self.browse_btn.clicked.connect(self._browse_for_exe)
+        picker_btn_row.addWidget(self.refresh_btn)
+        picker_btn_row.addWidget(self.browse_btn)
+        layout.addLayout(picker_btn_row)
+
         form = QFormLayout()
-
-        self.exe_edit = QLineEdit(profile.exe_name)
-        self.exe_edit.setPlaceholderText("예: valorant.exe")
-        form.addRow("실행 파일명(.exe):", self.exe_edit)
-
         self.name_edit = QLineEdit(profile.display_name)
-        self.name_edit.setPlaceholderText("예: 발로란트 (비워두면 실행 파일명 사용)")
-        form.addRow("표시 이름:", self.name_edit)
+        self.name_edit.setPlaceholderText("예: 발로란트 (창을 선택하면 자동으로 채워집니다)")
+        form.addRow("게임 표시 이름:", self.name_edit)
         layout.addLayout(form)
+
+        self.window_combo.currentIndexChanged.connect(self._on_window_selection_changed)
+        self._refresh_window_list()
 
         self.cb_power = QCheckBox("고성능 전원 플랜으로 전환")
         self.cb_power.setToolTip("시작 시 Windows 기본 '고성능' 플랜으로 전환하고, 종료 시 원래 플랜으로 정확히 되돌립니다.")
@@ -231,12 +269,93 @@ class GameProfileDialog(QDialog):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
-        buttons.accepted.connect(self.accept)
+        buttons.accepted.connect(self._on_accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
+    # -------------------------------------------------------------
+    # [v2.2.1] OBS 방식 실행 창 선택기
+    # -------------------------------------------------------------
+    def _refresh_window_list(self):
+        """현재 화면에 보이는 창 목록을 다시 스캔해 콤보박스를 채운다."""
+        current_exe = self._selected_exe_name
+        self.window_combo.blockSignals(True)
+        self.window_combo.clear()
+
+        matched_index = -1
+        for hwnd, title, exe_name, full_path, pid in get_visible_window_processes():
+            label = f"{title}  —  {exe_name} (PID: {pid})"
+            self.window_combo.addItem(label, {
+                "title": title, "exe_name": exe_name, "full_path": full_path,
+            })
+            if current_exe and exe_name.lower() == current_exe.lower():
+                matched_index = self.window_combo.count() - 1
+
+        if current_exe and matched_index == -1:
+            # 수정 중인 프로필의 게임이 지금 실행 중이 아닐 때: 기존 값을 잃지
+            # 않도록 안내용 항목을 맨 위에 끼워 넣는다.
+            self.window_combo.insertItem(0, f"(현재 실행되지 않음) — {current_exe}", {
+                "title": "", "exe_name": current_exe, "full_path": self._selected_full_path,
+            })
+            matched_index = 0
+
+        if self.window_combo.count() == 0:
+            self.window_combo.addItem("실행 중인 창이 없습니다 — [📂 파일 직접 찾기]를 사용하세요", None)
+
+        target_index = matched_index if matched_index >= 0 else 0
+        # setCurrentIndex()는 아직 signal이 막혀 있는 동안 호출한다. 여기서 신호가
+        # 새어나가면 _on_window_selection_changed()가 auto_fill_name=True(기본값)로
+        # 먼저 호출되어, 수정 모드에서 이미 저장돼 있던 표시 이름을 창 제목으로
+        # 덮어써버리는 순서 버그가 생긴다.
+        self.window_combo.setCurrentIndex(target_index)
+        self.window_combo.blockSignals(False)
+        # 최초 오픈 시(수정 모드)에는 사용자가 이미 정한 표시 이름을 덮어쓰지 않는다.
+        self._on_window_selection_changed(target_index, auto_fill_name=not self._editing_existing)
+
+    def _on_window_selection_changed(self, _index, auto_fill_name: bool = True):
+        data = self.window_combo.currentData()
+        if not data:
+            return
+        self._selected_exe_name = data.get("exe_name", "") or self._selected_exe_name
+        self._selected_full_path = data.get("full_path", "")
+        if auto_fill_name or not self.name_edit.text().strip():
+            title = data.get("title") or self._selected_exe_name
+            self.name_edit.setText(self._clean_window_title(title))
+
+    @staticmethod
+    def _clean_window_title(title: str) -> str:
+        """창 제목에서 " - 버전/부가정보" 같은 꼬리를 잘라 표시 이름 기본값으로 다듬는다."""
+        cleaned = (title or "").strip()
+        for sep in (" — ", " – ", " - ", " | "):
+            if sep in cleaned:
+                cleaned = cleaned.split(sep)[0].strip()
+        return cleaned or title
+
+    def _browse_for_exe(self):
+        """게임이 꺼져 있을 때를 위한 탐색기 폴백. 선택한 파일명을 기준으로 표시 이름도 세팅한다."""
+        path, _ = QFileDialog.getOpenFileName(self, "게임 실행 파일 선택", "", "실행 파일 (*.exe)")
+        if not path:
+            return
+        exe_name = os.path.basename(path)
+        self._selected_exe_name = exe_name
+        self._selected_full_path = path
+
+        self.window_combo.blockSignals(True)
+        self.window_combo.insertItem(0, f"📂 {exe_name} (직접 선택)", {
+            "title": os.path.splitext(exe_name)[0], "exe_name": exe_name, "full_path": path,
+        })
+        self.window_combo.setCurrentIndex(0)
+        self.window_combo.blockSignals(False)
+        self._on_window_selection_changed(0, auto_fill_name=not self.name_edit.text().strip())
+
+    def _on_accept(self):
+        if not self._selected_exe_name:
+            QMessageBox.warning(self, "선택 필요", "실행 창을 선택하거나 [📂 파일 직접 찾기]로 게임을 지정하세요.")
+            return
+        self.accept()
+
     def get_profile(self) -> GameProfile:
-        exe = self.exe_edit.text().strip()
+        exe = (self._selected_exe_name or "").strip()
         if exe and not exe.lower().endswith(".exe"):
             exe += ".exe"
         display = self.name_edit.text().strip() or exe

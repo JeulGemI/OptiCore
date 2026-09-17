@@ -30,6 +30,8 @@ import uuid
 from ctypes import wintypes
 from typing import List, Optional, Tuple
 
+import psutil
+
 from config import IS_WINDOWS, write_log
 
 
@@ -185,6 +187,16 @@ def _declare_signatures():
         user32.GetWindowThreadProcessId.restype = wintypes.DWORD
         user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
         user32.AttachThreadInput.restype = wintypes.BOOL
+        # ---- [v2.2.1] OBS 방식 창 선택기용 ----
+        user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        user32.GetClassNameW.restype = ctypes.c_int
+        user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+        user32.GetWindowRect.restype = wintypes.BOOL
+        _WNDENUMPROC_TYPE = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        user32.EnumWindows.argtypes = [_WNDENUMPROC_TYPE, wintypes.LPARAM]
+        user32.EnumWindows.restype = wintypes.BOOL
+        user32.EnumChildWindows.argtypes = [wintypes.HWND, _WNDENUMPROC_TYPE, wintypes.LPARAM]
+        user32.EnumChildWindows.restype = wintypes.BOOL
         user32.SetWindowPos.argtypes = [
             wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
             ctypes.c_int, ctypes.c_int, wintypes.UINT,
@@ -934,3 +946,151 @@ def describe_cpu_topology() -> str:
         f"(P-Core {len(p_cores)}개 / E-Core {e_count}개)\n"
         f"P-Core 번호: {p_cores}"
     )
+
+
+# =====================================================================
+# 10. [v2.2.1] 실행 중인 창 열거 — OBS 방식 게임 등록 선택기
+# =====================================================================
+# 롤/발로란트/오버워치 등은 런처 클라이언트(RiotClientServices.exe,
+# Battle.net.exe)와 실제 3D 렌더링 바이너리가 다른 프로세스다. 사용자가
+# 프로세스명을 직접 텍스트로 입력하게 하면 런처를 게임으로 오등록하기
+# 쉬우므로, OBS의 "게임 캡처" 선택기처럼 화면에 실제로 보이는 창 목록에서
+# 직접 고르게 한다.
+_SHELL_CLASS_BLOCKLIST = {
+    "progman", "shell_traywnd", "windows.ui.core.corewindow",
+    "worker w", "button", "dv2controlhost", "msctfime ui",
+}
+_MIN_VISIBLE_WINDOW_SIZE = 100  # px 미만인 창(트레이 헬퍼 등)은 목록에서 제외
+
+# UWP(Microsoft Store) 앱은 최상위 프레임 창을 앱 자신이 아니라 시스템 공용
+# 프로세스인 ApplicationFrameHost.exe가 소유한다. 이걸 그대로 쓰면 서로 다른
+# UWP 게임(예: Xbox/Game Pass PC 타이틀)이 전부 "ApplicationFrameHost.exe"라는
+# 같은 이름으로 등록되어 버려, 이 기능이 막으려는 것과 같은 종류의 오등록
+# 사고가 재발한다. 그래서 프레임 창의 자식 중 실제 앱이 소유한
+# "Windows.UI.Core.CoreWindow"를 찾아 진짜 프로세스로 바꿔치기한다.
+_UWP_FRAME_HOST_NAME = "applicationframehost.exe"
+_UWP_CORE_WINDOW_CLASS = "windows.ui.core.corewindow"
+
+
+def _resolve_uwp_core_window_process(hwnd) -> Optional[Tuple[str, str, int]]:
+    """ApplicationFrameHost.exe가 소유한 프레임 창 아래에서 실제 UWP 앱
+    프로세스(자식 CoreWindow의 소유 프로세스)를 찾는다. 못 찾으면 None."""
+    if not WIN32_AVAILABLE:
+        return None
+    found = {}
+    CHILD_ENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def _child_callback(child_hwnd, _lparam):
+        try:
+            class_buf = ctypes.create_unicode_buffer(256)
+            user32.GetClassNameW(child_hwnd, class_buf, 256)
+            if class_buf.value.strip().lower() != _UWP_CORE_WINDOW_CLASS:
+                return True
+            child_pid = wintypes.DWORD(0)
+            user32.GetWindowThreadProcessId(child_hwnd, ctypes.byref(child_pid))
+            if child_pid.value:
+                found["pid"] = child_pid.value
+                return False  # 찾았으니 자식 열거 중단
+        except Exception:
+            pass
+        return True
+
+    try:
+        user32.EnumChildWindows(hwnd, CHILD_ENUMPROC(_child_callback), 0)
+    except Exception:
+        return None
+
+    child_pid = found.get("pid")
+    if not child_pid:
+        return None
+    try:
+        proc = psutil.Process(child_pid)
+        return proc.name() or "", proc.exe() or "", child_pid
+    except (psutil.NoSuchProcess, psutil.AccessDenied):
+        return None
+
+
+def get_visible_window_processes() -> List[Tuple[int, str, str, str, int]]:
+    """
+    화면에 실제로 보이는 최상위 창을 열거해
+    [(hwnd, window_title, exe_name, full_path, pid), ...] 목록으로 돌려준다.
+
+    필터링 조건:
+      - IsWindowVisible == True
+      - 창 제목이 비어 있지 않음
+      - 너비/높이 모두 100px 이상 (트레이 아이콘/숨김 헬퍼 창 배제)
+      - 창 클래스가 윈도우 셸/코어 창(Progman, Shell_TrayWnd,
+        Windows.UI.Core.CoreWindow, DWM 등)이 아님
+      - 프로세스 정보 조회 권한이 없는 경우(다른 권한으로 뜬 프로세스 등)는
+        예외를 띄우지 않고 조용히 건너뛴다(continue).
+    """
+    if not WIN32_AVAILABLE:
+        return []
+
+    results: List[Tuple[int, str, str, str, int]] = []
+    my_pid = os.getpid()
+
+    WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def _callback(hwnd, _lparam):
+        try:
+            if not user32.IsWindowVisible(hwnd):
+                return True
+
+            length = user32.GetWindowTextLengthW(hwnd)
+            if length <= 0:
+                return True
+            title_buf = ctypes.create_unicode_buffer(length + 1)
+            user32.GetWindowTextW(hwnd, title_buf, length + 1)
+            title = title_buf.value.strip()
+            if not title:
+                return True
+
+            class_buf = ctypes.create_unicode_buffer(256)
+            user32.GetClassNameW(hwnd, class_buf, 256)
+            if class_buf.value.strip().lower() in _SHELL_CLASS_BLOCKLIST:
+                return True
+
+            rect = wintypes.RECT()
+            if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                return True
+            width = rect.right - rect.left
+            height = rect.bottom - rect.top
+            if width < _MIN_VISIBLE_WINDOW_SIZE or height < _MIN_VISIBLE_WINDOW_SIZE:
+                return True
+
+            pid = wintypes.DWORD(0)
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value == 0 or pid.value == my_pid:
+                return True
+
+            try:
+                proc = psutil.Process(pid.value)
+                exe_name = proc.name() or ""
+                full_path = proc.exe() or ""
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                return True  # 권한 부족 프로세스는 조용히 건너뛴다
+
+            if not exe_name:
+                return True
+
+            report_pid = pid.value
+            if exe_name.lower() == _UWP_FRAME_HOST_NAME:
+                # 이 창은 UWP 프레임 호스트가 대신 소유하고 있을 뿐, 실제 앱이
+                # 아니다. 자식 CoreWindow에서 진짜 프로세스를 찾아 바꿔치기한다.
+                resolved = _resolve_uwp_core_window_process(hwnd)
+                if not resolved:
+                    return True  # 실제 앱 프로세스를 특정하지 못하면 건너뛴다
+                exe_name, full_path, report_pid = resolved
+
+            results.append((hwnd, title, exe_name, full_path, report_pid))
+        except Exception:
+            pass  # 창 하나 처리 실패가 전체 열거를 막지 않게 한다
+        return True
+
+    try:
+        user32.EnumWindows(WNDENUMPROC(_callback), 0)
+    except Exception as e:
+        write_log(f"[win32] 창 목록 열거 실패: {e}")
+        return []
+    return results

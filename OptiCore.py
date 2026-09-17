@@ -34,6 +34,40 @@
 
  [주요 변경 이력]
  =====================================================================
+ v2.2.1 (UI 텍스트 잘림 버그 수정 + 게임 감시 프로세스 선택기/이름 지정 개편)
+   작업 범위: 요청서 [OptiCore v2.2.1 UI 버그 수정 및 게임 감시 프로세스
+   선택기/이름 지정 개편 지침]의 1~4번 항목 전부.
+
+   [1. UI 결함 수정 — 최적화 내역/리포트 텍스트 잘림 해결]
+   - 📊 대시보드 탭 전체를 게임 라이프사이클 엔진/설정 탭과 같은 방식으로
+     QScrollArea로 감싸, 창이 작아져도 내용이 잘리지 않고 스크롤된다.
+   - 최근 조치 내역(history_list) 각 행의 설명 QLabel에 setWordWrap(True)를
+     적용하고, 목록 위젯 폭에 맞춰 QFontMetrics로 줄바꿈 높이를 계산해
+     QListWidgetItem의 sizeHint를 정확히 잡는다. 기존에는 줄바꿈 없이
+     고정 높이로만 표시되어 긴 조치 설명이 잘려 보였다.
+   - 게임 감시 상태 QLabel(대시보드/게임 엔진 탭 공용)에도 setWordWrap(True)를
+     적용해, 동결/전원/타이머 등 표시 항목이 많아져도 잘리지 않는다.
+
+   [2. 게임 라이프사이클 엔진 UX 개편 — OBS 방식 창 선택기 + 표시 이름 지정]
+   - core/win32.get_visible_window_processes() 신설: EnumWindows +
+     GetWindowTextW + GetWindowThreadProcessId + GetClassNameW +
+     GetWindowRect 로 화면에 실제로 보이는 창만 열거한다(제목 없음/
+     100px 미만/Progman·Shell_TrayWnd 등 셸 창은 제외). 프로세스 정보
+     조회 권한이 없으면 조용히 건너뛴다.
+   - ui/dialogs.GameProfileDialog 전면 개편: 사용자가 프로세스명을 직접
+     텍스트로 입력하다가 런처(RiotClientServices.exe, Battle.net.exe 등)를
+     게임으로 오등록하던 문제를 막기 위해, OBS 게임 캡처처럼 "실행 창 선택"
+     콤보박스([창 제목] — 프로세스명.exe (PID: n))에서 직접 고르는 방식으로
+     바꿨다. [🔄 목록 새로고침] / [📂 파일 직접 찾기(.exe)](미실행 게임 등록용
+     탐색기 폴백)를 추가했다.
+   - 창을 선택하면 창 제목을 정돈해 "게임 표시 이름" 입력창에 기본값으로
+     채우되, 사용자가 자유롭게 수정할 수 있다. 실제 3D 렌더링 바이너리는
+     GameProfile.exe_name에, 사용자가 정한 이름은 GameProfile.display_name에
+     분리 저장되는 기존 구조는 그대로 유지된다.
+   - 🎮 게임 라이프사이클 엔진 탭의 등록 게임 목록에서 항목을 더블클릭하면
+     QInputDialog로 표시 이름만 즉시 인라인 수정할 수 있다(실행 파일명은
+     변경되지 않음 — 실수로 다른 게임과 혼동되는 것을 방지).
+
  v2.2.0 (6탭 통합 재편 + 로컬 휴리스틱 분류기 + 커널 자원 반환 파이프라인
          + 게임 라이프사이클 자동화 엔진 + 무결성 검사)
    작업 범위: 요청서 [OptiCore v2.2.0 기능 개편 및 6탭 통합 + 무결성 검사
@@ -359,10 +393,11 @@
                           로그(write_log, 로테이션), resource_path
    themes.py              테마 8종 정의(THEMES) + QSS 생성기
    updater.py             공개 GitHub Releases 조회/다운로드/안전 교체
-   core/win32.py          [v2.1.0 신규, v2.2.0 확장] Win32 Native 래퍼 —
-                          TimerResolution, MMCSS, NtSuspend/Resume, Mutex,
-                          P-Core 탐지, purge_standby_list/
-                          trim_system_file_cache(딥 클린), 전원 플랜 전환
+   core/win32.py          [v2.1.0 신규, v2.2.0 확장, v2.2.1 확장] Win32
+                          Native 래퍼 — TimerResolution, MMCSS, NtSuspend/
+                          Resume, Mutex, P-Core 탐지, purge_standby_list/
+                          trim_system_file_cache(딥 클린), 전원 플랜 전환,
+                          get_visible_window_processes(OBS 방식 창 열거)
    core/scanner.py        CPU·RAM·SSD·브라우저·GPU 스캔 (읽기 전용)
    core/actions.py        워킹셋 트림, 우선순위, 휴지통, DNS, 복구 지점,
                           [v2.2.0] run_deep_clean_pipeline, _run_cli/_reg_set

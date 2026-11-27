@@ -1,0 +1,360 @@
+<UserControl x:Class="OptiCore.UI.Views.Rebuild.Tabs.DashboardRebuildTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignHeight="760" d:DesignWidth="940"
+             Foreground="#FFFFFFFF">
+
+    <UserControl.Resources>
+        <!-- 블루 프라이머리 액션 버튼 스타일 -->
+        <Style x:Key="AccentButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF2563EB"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="14,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF3B82F6"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF1D4ED8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF27272A"/>
+                                <Setter Property="Foreground" Value="#FF71717A"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 딥 다크 ComboBoxItem 스타일 -->
+        <Style x:Key="DarkComboBoxItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="#FFE4E4E7"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="4" Margin="2,1">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF1E293B"/>
+                                <Setter Property="Foreground" Value="#FF60A5FA"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2563EB"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 딥 다크 ComboBox 토글 버튼 -->
+        <ControlTemplate x:Key="DarkComboBoxToggleTemplate" TargetType="ToggleButton">
+            <Border x:Name="Bd" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="26"/>
+                    </Grid.ColumnDefinitions>
+                    <Path Grid.Column="1" Data="{DynamicResource IconActionChevronDown}" Fill="#FFA1A1AA"
+                          Width="10" Height="6" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Bd" Property="BorderBrush" Value="#FF3B82F6"/>
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="Bd" Property="BorderBrush" Value="#FF2563EB"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- 딥 다크 ComboBox 스타일 -->
+        <Style x:Key="DarkComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource DarkComboBoxItemStyle}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleButton"
+                                          Template="{StaticResource DarkComboBoxToggleTemplate}"
+                                          Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                            <ContentPresenter x:Name="ContentSite" IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              Margin="10,0,28,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                            <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Border Margin="0,4,0,0" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="220"
+                                        Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6" Padding="2">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- [메인 레이아웃] 1200x760 무스크롤 고정 -->
+    <Grid Margin="24,20,24,24">
+        <Grid.RowDefinitions>
+            <!-- Row 0: 상단 헤더 -->
+            <RowDefinition Height="Auto"/>
+            <!-- Row 1: 상단 통합 실시간 차트 카드 (210px 고정) -->
+            <RowDefinition Height="Auto"/>
+            <!-- Row 2: 하단 5:5 듀얼 게이밍 제어 덱 (165px 고정) -->
+            <RowDefinition Height="Auto"/>
+            <!-- Row 3: 여백 흡수 -->
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- [Row 0] 상단 헤더 -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Path Data="{DynamicResource IconDashboard}" Fill="#FF60A5FA" Width="20" Height="20" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBlock FontSize="20" FontWeight="Bold" Foreground="#FFFFFFFF" Text="대시보드" VerticalAlignment="Center"/>
+            </StackPanel>
+            <TextBlock FontSize="12" Foreground="#FFA1A1AA" Margin="0,4,0,0" Text="시스템 핵심 자원 상태 및 실시간 게이밍 관제"/>
+        </StackPanel>
+
+        <!-- ================================================================= -->
+        <!-- [Row 1] 컴퓨터 자원 실시간 그래프 & 인라인 메트릭 뱃지 (높이 210px)  -->
+        <!-- ================================================================= -->
+        <Border Grid.Row="1" Background="#FF18181B" BorderBrush="#FF2E2E33"
+                BorderThickness="1" CornerRadius="8" Padding="16,12" Height="210" Margin="0,0,0,14">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="32"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="18"/>
+                </Grid.RowDefinitions>
+
+                <!-- 헤더 바: 좌측 타이틀 / 우측 실시간 수치 뱃지 3종 -->
+                <Grid Grid.Row="0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Width="15" Height="15" Stretch="Uniform" Margin="0,0,8,0"
+                              Fill="#FF38BDF8" Data="{DynamicResource IconDashboard}"/>
+                        <TextBlock Text="컴퓨터 자원 실시간 그래프 (60s)" FontWeight="Bold" FontSize="13"
+                                   Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <!-- CPU 뱃지 (#38BDF8) -->
+                        <Border Background="#FF102A43" BorderBrush="#FF38BDF8" BorderThickness="1"
+                                CornerRadius="4" Padding="8,3" Margin="0,0,6,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="CPU " FontSize="11" FontWeight="Bold" Foreground="#FF38BDF8"/>
+                                <TextBlock x:Name="TxtInlineCpuValue" Text="0%" FontSize="11" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- RAM 뱃지 (#A855F7) -->
+                        <Border Background="#FF241442" BorderBrush="#FFA855F7" BorderThickness="1"
+                                CornerRadius="4" Padding="8,3" Margin="0,0,6,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="RAM " FontSize="11" FontWeight="Bold" Foreground="#FFC084FC"/>
+                                <TextBlock x:Name="TxtInlineRamValue" Text="0% (0.0/0.0 GB)" FontSize="11" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- GPU 뱃지 (#EAB308) -->
+                        <Border Background="#FF332405" BorderBrush="#FFEAB308" BorderThickness="1"
+                                CornerRadius="4" Padding="8,3">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="GPU " FontSize="11" FontWeight="Bold" Foreground="#FFFDE047"/>
+                                <TextBlock x:Name="TxtInlineGpuValue" Text="0%" FontSize="11" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Row 1: Y축 눈금 + 60초 실시간 통합 그래프 캔버스 -->
+                <Grid Grid.Row="1" Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="34"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Y축 라벨 -->
+                    <Grid Grid.Column="0" Margin="0,0,6,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="100%" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        <TextBlock Grid.Row="1" Text="80%"  FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        <TextBlock Grid.Row="2" Text="60%"  FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        <TextBlock Grid.Row="3" Text="40%"  FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        <TextBlock Grid.Row="4" Text="20%"  FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                    </Grid>
+
+                    <!-- 보조선 + 폴리라인 캔버스 -->
+                    <Border Grid.Column="1" Background="#FF111114" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="4">
+                        <Grid>
+                            <!-- 수평 보조선 5단 -->
+                            <Grid IsHitTestVisible="False">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Border Grid.Row="0" BorderBrush="#FF1F1F24" BorderThickness="0,0,0,1"/>
+                                <Border Grid.Row="1" BorderBrush="#FF1F1F24" BorderThickness="0,0,0,1"/>
+                                <Border Grid.Row="2" BorderBrush="#FF1F1F24" BorderThickness="0,0,0,1"/>
+                                <Border Grid.Row="3" BorderBrush="#FF1F1F24" BorderThickness="0,0,0,1"/>
+                            </Grid>
+
+                            <Canvas x:Name="ResourceGraphCanvas" ClipToBounds="True">
+                                <Polyline x:Name="CpuLine" Stroke="#FF38BDF8" StrokeThickness="1.8" StrokeLineJoin="Round"/>
+                                <Polyline x:Name="RamLine" Stroke="#FFA855F7" StrokeThickness="1.8" StrokeLineJoin="Round"/>
+                                <Polyline x:Name="GpuLine" Stroke="#FFEAB308" StrokeThickness="1.8" StrokeLineJoin="Round"/>
+                            </Canvas>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Row 2: X축 타임라인 라벨 -->
+                <Grid Grid.Row="2" Margin="34,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="60s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Left"/>
+                    <TextBlock Grid.Column="1" Text="50s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="40s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Center"/>
+                    <TextBlock Grid.Column="3" Text="30s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Center"/>
+                    <TextBlock Grid.Column="4" Text="20s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Center"/>
+                    <TextBlock Grid.Column="5" Text="10s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right"/>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- ================================================================= -->
+        <!-- [Row 2] 하단 5:5 듀얼 게이밍 제어 덱 (높이 165px 고정)              -->
+        <!-- ================================================================= -->
+        <Grid Grid.Row="2" Height="165">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="14"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- [카드 A] 실시간 게이밍 관제 & 윈도우 전원 관리 -->
+            <Border Grid.Column="0" Background="#FF18181B" BorderBrush="#FF2E2E33"
+                    BorderThickness="1" CornerRadius="8" Padding="16,14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 1. 게이밍 라이프사이클 인디케이터 헤더 -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="GameStatusBadge" Background="#FF064E3B" BorderBrush="#FF10B981" BorderThickness="1"
+                                CornerRadius="4" Padding="6,2" Margin="0,0,8,0">
+                            <TextBlock x:Name="TxtGameStatusBadge" Text="대기 중" FontSize="10" FontWeight="Bold" Foreground="#FF34D399"/>
+                        </Border>
+                        <TextBlock x:Name="TxtGameTitle" Text="실행 중인 게임 없음" FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- 2. 가속 상태 서브 라벨 -->
+                    <TextBlock Grid.Row="1" x:Name="TxtGameAccelerationStatus"
+                               Text="시스템 응답 속도 가속(1ms) 및 MMCSS 대기 상태입니다."
+                               FontSize="11.5" Foreground="#FFA1A1AA"
+                               Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="17"/>
+
+                    <!-- 3. 윈도우 전원 관리 옵션 퀵 스위처 -->
+                    <Grid Grid.Row="2" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="전원 관리" FontSize="11.5" FontWeight="SemiBold"
+                                   Foreground="#FFA1A1AA" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <ComboBox Grid.Column="1" x:Name="CboDashboardPowerPlan"
+                                  Style="{StaticResource DarkComboBoxStyle}" Height="32"
+                                  SelectionChanged="OnDashboardPowerPlanChanged">
+                            <ComboBoxItem Content="최고의 성능 (Ultimate Performance)"/>
+                            <ComboBoxItem Content="고성능 (High Performance)"/>
+                            <ComboBoxItem Content="OptiCore 게이밍 최적화 플랜"/>
+                            <ComboBoxItem Content="균형 조정 (Balanced)"/>
+                            <ComboBoxItem Content="절전 (Power Saver)"/>
+                        </ComboBox>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- [카드 B] 스마트 메모리 최적화 (Tier 2/3 작업 메모리 회수) -->
+            <Border Grid.Column="2" Background="#FF18181B" BorderBrush="#FF2E2E33"
+                    BorderThickness="1" CornerRadius="8" Padding="16,14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 1. 헤더: 타이틀 + 보호 안내 뱃지 -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="스마트 메모리 최적화" FontWeight="Bold" FontSize="13"
+                                   Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                        <Border Background="#FF1E293B" BorderBrush="#FF3B82F6" BorderThickness="1"
+                                CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Tier 0/1 상시 보호" FontSize="10" FontWeight="SemiBold" Foreground="#FF60A5FA"/>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- 2. 설명 문구 -->
+                    <TextBlock Grid.Row="1" x:Name="TxtMemoryOptStatus"
+                               Text="게임과 시스템에 영향을 주지 않고, 유휴 서비스(Tier 3) 및 백그라운드 앱(Tier 2)의 메모리를 안전하게 회수합니다."
+                               FontSize="11.5" Foreground="#FFA1A1AA"
+                               TextWrapping="Wrap" LineHeight="17" Margin="0,8,0,0"/>
+
+                    <!-- 3. 원클릭 액션 버튼 + 30초 쿨타임 -->
+                    <Grid Grid.Row="2" Margin="0,8,0,0">
+                        <Button x:Name="BtnDashboardCleanMemory" Content="메모리 비우기" Height="32"
+                                Style="{StaticResource AccentButtonStyle}" Click="OnDashboardCleanMemoryClick"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

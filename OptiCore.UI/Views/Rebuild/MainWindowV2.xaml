@@ -1,0 +1,265 @@
+<Window x:Class="OptiCore.UI.Views.Rebuild.MainWindowV2"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:tabs="clr-namespace:OptiCore.UI.Views.Rebuild.Tabs"
+        mc:Ignorable="d"
+        Title="OptiCore v1.3.6.0"
+        Width="1200" MinWidth="1200" Height="760" MinHeight="760"
+        WindowStartupLocation="CenterScreen"
+        Background="#FF0F0F11"
+        Foreground="#FFFFFFFF">
+
+    <Window.Resources>
+        <!-- 사이드바 7대 메인 탭 벡터 (Window 로컬 리소스) -->
+
+        <!-- 사이드바 7대 탭 전용 버튼 스타일 -->
+        
+
+        <SolidColorBrush x:Key="AccentBrush" Color="#FF2563EB"/>
+        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFFFF"/>
+        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FFA1A1AA"/>
+        <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FF1E293B"/>
+
+        <!-- 사이드바 7대 메인 탭 벡터 (Window 로컬 스코프) -->
+        
+
+        <!-- 사이드바 7대 탭 전용 버튼 스타일 -->
+        
+
+        <!-- 사이드바 내비게이션 Border 스타일 -->
+        <Style x:Key="SidebarNavBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="Margin" Value="12,2,12,2"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FF1E1E24"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    
+    
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <!-- 좌측 사이드바 260px 고정 -->
+            <ColumnDefinition Width="260"/>
+            <!-- 우측 메인 콘텐츠 작업 영역 -->
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ========================================================================= -->
+        <!-- [좌측 사이드바: 260px]                                                    -->
+        <!-- ========================================================================= -->
+        <Border Grid.Column="0" Background="#FF141416" BorderBrush="#FF2E2E33" BorderThickness="0,0,1,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Row 0: 좌상단 로고 -->
+                <Grid Grid.Row="0" Margin="20,20,20,16">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="OptiCore" FontSize="20" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                            <Border Background="#FF1E293B" BorderBrush="#FF2563EB" BorderThickness="1" CornerRadius="4"
+                                    Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="v1.3.6.0" FontSize="10.5" FontWeight="Bold" Foreground="#FF60A5FA"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="by JeulGemI" FontSize="11" Foreground="#FF71717A" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Row 1: 7대 메뉴 (MouseLeftButtonDown 및 Tag 직결) -->
+                <StackPanel Grid.Row="1" Margin="0,8,0,0">
+                    <!-- 1. 대시보드 -->
+                    <Border x:Name="NavDashboard" Height="42" Margin="8,2,8,2" CornerRadius="4" Cursor="Hand"
+                            Background="Transparent" BorderThickness="1" BorderBrush="Transparent"
+                            PreviewMouseLeftButtonDown="OnNavClick">
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3"/>
+                                <ColumnDefinition Width="36"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Width="20" Height="20" Stretch="Uniform" IsHitTestVisible="False"
+                                  Fill="{Binding Foreground, ElementName=TxtDashboard}"
+                                  Data="{DynamicResource IconDashboard}"/>
+                            <TextBlock x:Name="TxtDashboard" Grid.Column="2" Text="대시보드" FontSize="13" Foreground="#FFA1A1AA"
+                                       VerticalAlignment="Center" Margin="6,0,0,0" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- 2. 게임 부스터 -->
+                    <Border x:Name="NavGameBooster" Height="42" Margin="8,2,8,2" CornerRadius="4" Cursor="Hand"
+                            Background="Transparent" BorderThickness="1" BorderBrush="Transparent"
+                            PreviewMouseLeftButtonDown="OnNavClick">
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3"/>
+                                <ColumnDefinition Width="36"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Width="20" Height="20" Stretch="Uniform" IsHitTestVisible="False"
+                                  Fill="{Binding Foreground, ElementName=TxtGameBooster}"
+                                  Data="{DynamicResource IconGameBooster}"/>
+                            <TextBlock x:Name="TxtGameBooster" Grid.Column="2" Text="게임 부스터" FontSize="13" Foreground="#FFA1A1AA"
+                                       VerticalAlignment="Center" Margin="6,0,0,0" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- 3. 게이밍 툴킷 -->
+                    <Border x:Name="NavToolkit" Height="42" Margin="8,2,8,2" CornerRadius="4" Cursor="Hand"
+                            Background="Transparent" BorderThickness="1" BorderBrush="Transparent"
+                            PreviewMouseLeftButtonDown="OnNavClick">
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3"/>
+                                <ColumnDefinition Width="36"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Width="20" Height="20" Stretch="Uniform" IsHitTestVisible="False"
+                                  Fill="{Binding Foreground, ElementName=TxtToolkit}"
+                                  Data="{DynamicResource IconGamingToolkit}"/>
+                            <TextBlock x:Name="TxtToolkit" Grid.Column="2" Text="게이밍 툴킷" FontSize="13" Foreground="#FFA1A1AA"
+                                       VerticalAlignment="Center" Margin="6,0,0,0" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- 4. 프로세스 관리 -->
+                    <Border x:Name="NavProcess" Height="42" Margin="8,2,8,2" CornerRadius="4" Cursor="Hand"
+                            Background="Transparent" BorderThickness="1" BorderBrush="Transparent"
+                            PreviewMouseLeftButtonDown="OnNavClick">
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3"/>
+                                <ColumnDefinition Width="36"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Width="20" Height="20" Stretch="Uniform" IsHitTestVisible="False"
+                                  Fill="{Binding Foreground, ElementName=TxtProcess}"
+                                  Data="{DynamicResource IconProcessPolicy}"/>
+                            <TextBlock x:Name="TxtProcess" Grid.Column="2" Text="프로세스 관리" FontSize="13" Foreground="#FFA1A1AA"
+                                       VerticalAlignment="Center" Margin="6,0,0,0" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- 5. 시스템 튜닝 -->
+                    <Border x:Name="NavSystemTune" Height="42" Margin="8,2,8,2" CornerRadius="4" Cursor="Hand"
+                            Background="Transparent" BorderThickness="1" BorderBrush="Transparent"
+                            PreviewMouseLeftButtonDown="OnNavClick">
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3"/>
+                                <ColumnDefinition Width="36"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Width="20" Height="20" Stretch="Uniform" IsHitTestVisible="False"
+                                  Fill="{Binding Foreground, ElementName=TxtSystemTune}"
+                                  Data="{DynamicResource IconSystemTune}"/>
+                            <TextBlock x:Name="TxtSystemTune" Grid.Column="2" Text="시스템 튜닝" FontSize="13" Foreground="#FFA1A1AA"
+                                       VerticalAlignment="Center" Margin="6,0,0,0" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- 6. 설정 -->
+                    <Border x:Name="NavSettings" Height="42" Margin="8,2,8,2" CornerRadius="4" Cursor="Hand"
+                            Background="Transparent" BorderThickness="1" BorderBrush="Transparent"
+                            PreviewMouseLeftButtonDown="OnNavClick">
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3"/>
+                                <ColumnDefinition Width="36"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Width="20" Height="20" Stretch="Uniform" IsHitTestVisible="False"
+                                  Fill="{Binding Foreground, ElementName=TxtSettings}"
+                                  Data="{DynamicResource IconSettings}"/>
+                            <TextBlock x:Name="TxtSettings" Grid.Column="2" Text="설정" FontSize="13" Foreground="#FFA1A1AA"
+                                       VerticalAlignment="Center" Margin="6,0,0,0" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- 7. 도움말 & FAQ -->
+                    <Border x:Name="NavHelp" Height="42" Margin="8,2,8,2" CornerRadius="4" Cursor="Hand"
+                            Background="Transparent" BorderThickness="1" BorderBrush="Transparent"
+                            PreviewMouseLeftButtonDown="OnNavClick">
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3"/>
+                                <ColumnDefinition Width="36"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Width="20" Height="20" Stretch="Uniform" IsHitTestVisible="False"
+                                  Fill="{Binding Foreground, ElementName=TxtHelp}"
+                                  Data="{DynamicResource IconHelpFaq}"/>
+                            <TextBlock x:Name="TxtHelp" Grid.Column="2" Text="도움말 &amp; FAQ" FontSize="13" Foreground="#FFA1A1AA"
+                                       VerticalAlignment="Center" Margin="6,0,0,0" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- Row 2: 좌하단 3단 하드웨어 스펙 도크 (노트북 제원 완전 반영) -->
+                <Border Grid.Row="2" Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1"
+                        CornerRadius="8" Margin="14,0,14,16" Padding="12,10">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="6"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="6"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="38"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- CPU: AMD Ryzen 5 7500F (6C) -->
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="CPU" FontSize="11" FontWeight="Bold" Foreground="#FF38BDF8" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="AMD Ryzen 5 7500F (6C)" ToolTip="AMD Ryzen 5 7500F 6-Core Processor" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+
+                        <!-- RAM: 16GB DDR5 5200 MT/s -->
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="RAM" FontSize="11" FontWeight="Bold" Foreground="#FF38BDF8" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="16GB DDR5 5200 MT/s" ToolTip="16GB DDR5 5200 MT/s" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+
+                        <!-- GPU: NVIDIA RTX 4060 Ti 8GB -->
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="GPU" FontSize="11" FontWeight="Bold" Foreground="#FF38BDF8" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="4" Grid.Column="1" Text="NVIDIA RTX 4060 Ti 8GB" ToolTip="NVIDIA GeForce RTX 4060 Ti 8GB GDDR6" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ========================================================================= -->
+        <!-- [우측 메인 작업 영역]                                                    -->
+        <!-- ========================================================================= -->
+        <Grid Grid.Column="1" Background="#FF0F0F11">
+            <tabs:DashboardRebuildTab x:Name="ViewDashboard" Visibility="Visible"/>
+            <tabs:GameBoosterRebuildTab x:Name="ViewGameBooster" Visibility="Collapsed"/>
+            <tabs:GamingToolkitRebuildTab x:Name="ViewToolkit" Visibility="Collapsed"/>
+            <tabs:ProcessPolicyRebuildTab x:Name="ViewProcess" Visibility="Collapsed"/>
+
+            <!-- 5~7번 탭 UserControl 플레이스홀더 -->
+            <tabs:SystemTuneRebuildTab x:Name="ViewSystemTune" Visibility="Collapsed"/>
+            <tabs:SettingsRebuildTab x:Name="ViewSettings" Visibility="Collapsed"/>
+            <tabs:HelpFaqRebuildTab x:Name="ViewHelp" Visibility="Collapsed"/>
+        </Grid>
+    </Grid>
+</Window>

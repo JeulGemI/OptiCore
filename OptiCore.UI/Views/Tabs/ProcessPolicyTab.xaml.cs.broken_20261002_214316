@@ -1,0 +1,357 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using OptiCore.Models.DTOs;
+using OptiCore.Models.Enums;
+using OptiCore.UI.Views.Dialogs;
+
+namespace OptiCore.UI.Views.Tabs;
+
+/// <summary>
+/// ⚡ 프로세스 &amp; 정책 탭.
+/// </summary>
+/// <remarks>
+/// [개편] 화이트리스트 목록에 체크박스를 배치하고, [선택 항목 삭제] 시
+/// 체크된 항목들을 일괄 삭제한다. 백그라운드 스캔은 스냅샷 격리 + CTS 취소 가드 유지.
+/// </remarks>
+public partial class ProcessPolicyTab : UserControl
+{
+    private MainWindow? _mainWindow;
+    private CancellationTokenSource? _scanCts;
+    private readonly ObservableCollection<WhitelistRow> _whitelistRows = new();
+
+    public ProcessPolicyTab()
+    {
+        InitializeComponent();
+        ExcludeList.ItemsSource = _whitelistRows;
+
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _mainWindow = Window.GetWindow(this) as MainWindow;
+            if (_mainWindow is null) return;
+
+            RefreshExcludeList();
+            ScanProcesses();
+        }
+        catch (Exception ex) { LogException("OnLoaded", ex); }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        try { _scanCts?.Cancel(); } catch { /* 무시 */ }
+        try { _scanCts?.Dispose(); } catch { /* 무시 */ }
+        _scanCts = null;
+        _mainWindow = null;
+    }
+
+    private static void LogException(string context, Exception ex)
+    {
+        try
+        {
+            OptiCore.Services.Logging.LogService.Instance.Write(
+                "[프로세스탭] " + context + " 예외: " + ex.GetType().Name + " — " + ex.Message);
+        }
+        catch { /* 무시 */ }
+    }
+
+    // =================================================================
+    // 화이트리스트 행
+    // =================================================================
+    public sealed class WhitelistRow : INotifyPropertyChanged
+    {
+        private bool _isChecked;
+        public string Name { get; init; } = string.Empty;
+        public bool IsChecked
+        {
+            get => _isChecked;
+            set
+            {
+                if (_isChecked == value) return;
+                _isChecked = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsChecked)));
+            }
+        }
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
+
+    private void RefreshExcludeList()
+    {
+        if (_mainWindow is null) return;
+        try
+        {
+            _whitelistRows.Clear();
+            var sorted = new List<string>(_mainWindow.Settings.ExcludedProcesses);
+            sorted.Sort(StringComparer.OrdinalIgnoreCase);
+            foreach (var name in sorted)
+            {
+                var row = new WhitelistRow { Name = name };
+                row.PropertyChanged += OnWhitelistRowPropertyChanged;
+                _whitelistRows.Add(row);
+            }
+
+            UpdateRemoveExcludeButtonState();
+        }
+        catch (Exception ex) { LogException("RefreshExcludeList", ex); }
+    }
+        catch (Exception ex) { LogException("RefreshExcludeList", ex); }
+    }
+
+    // =================================================================
+    // 화이트리스트 추가 (수동 입력 또는 OBS 선택기)
+    // =================================================================
+    private void OnAddExcludeClick(object sender, RoutedEventArgs e)
+    {
+        if (_mainWindow is null) return;
+        try
+        {
+            string typed = ExcludeInput.Text.Trim().ToLowerInvariant();
+            if (!string.IsNullOrEmpty(typed))
+            {
+                AddExcludeEntry(typed);
+                ExcludeInput.Clear();
+                return;
+            }
+
+            // 입력이 비어있으면 OBS 선택기 표시 (다중 선택 지원)
+            var picker = new ProcessPickerDialog { Owner = Window.GetWindow(this) };
+            if (picker.ShowDialog() != true) return;
+
+            foreach (var name in picker.SelectedProcessNames)
+            {
+                AddExcludeEntry(name.ToLowerInvariant());
+            }
+        }
+        catch (Exception ex) { LogException("OnAddExcludeClick", ex); }
+    }
+
+    private void AddExcludeEntry(string name)
+    {
+        if (_mainWindow is null) return;
+        if (string.IsNullOrEmpty(name)) return;
+
+        if (_mainWindow.Settings.ExcludedProcesses.Contains(name)) return;
+
+        _mainWindow.Settings.ExcludedProcesses.Add(name);
+        _mainWindow.SaveSettings();
+        _mainWindow.AddHistoryEntry("화이트리스트 추가: " + name);
+        RefreshExcludeList();
+        ScanProcesses();
+    }
+
+    // =================================================================
+    // 화이트리스트 일괄 삭제
+    // =================================================================
+    private void OnRemoveExcludeClick(object sender, RoutedEventArgs e)
+    {
+        if (_mainWindow is null) return;
+        try
+        {
+            var checkedRows = new List<WhitelistRow>();
+            foreach (var r in _whitelistRows) { if (r.IsChecked) checkedRows.Add(r); }
+
+            if (checkedRows.Count == 0)
+            {
+                MessageBox.Show(Window.GetWindow(this), "체크된 항목이 없습니다.",
+                    "안내", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var confirm = MessageBox.Show(Window.GetWindow(this),
+                "체크한 " + checkedRows.Count + "개 항목을 화이트리스트에서 제거하시겠습니까?",
+                "확인", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+
+            foreach (var r in checkedRows)
+            {
+                _mainWindow.Settings.ExcludedProcesses.Remove(r.Name);
+                _mainWindow.AddHistoryEntry("화이트리스트 제거: " + r.Name);
+            }
+
+            _mainWindow.SaveSettings();
+            RefreshExcludeList();
+            ScanProcesses();
+        }
+        catch (Exception ex) { LogException("OnRemoveExcludeClick", ex); }
+    }
+
+    // =================================================================
+    // 프로세스 스캔 (스냅샷 격리)
+    // =================================================================
+    private sealed class ScanInput
+    {
+        public IReadOnlySet<string> ExcludedSet { get; init; } = new HashSet<string>();
+        public IReadOnlyDictionary<string, ProcessTag?> Tags { get; init; }
+            = new Dictionary<string, ProcessTag?>();
+    }
+
+    private ScanInput? CaptureScanInput()
+    {
+        if (_mainWindow is null) return null;
+        try
+        {
+            return new ScanInput
+            {
+                ExcludedSet = new HashSet<string>(
+                    _mainWindow.Settings.ExcludedProcesses, StringComparer.OrdinalIgnoreCase),
+                Tags = new Dictionary<string, ProcessTag?>(
+                    _mainWindow.Settings.ProcessTags, StringComparer.OrdinalIgnoreCase),
+            };
+        }
+        catch (Exception ex)
+        {
+            LogException("CaptureScanInput", ex);
+            return null;
+        }
+    }
+
+    private void OnRefreshClick(object sender, RoutedEventArgs e) => ScanProcesses();
+
+    private async void ScanProcesses()
+    {
+        try { _scanCts?.Cancel(); } catch { /* 무시 */ }
+        try { _scanCts?.Dispose(); } catch { /* 무시 */ }
+        _scanCts = new CancellationTokenSource();
+        var ct = _scanCts.Token;
+
+        var input = CaptureScanInput();
+        if (input is null) return;
+
+        try
+        {
+            RefreshBtn.IsEnabled = false;
+
+            var rows = await System.Threading.Tasks.Task.Run(() =>
+            {
+                var list = new List<ProcessRow>();
+                if (ct.IsCancellationRequested) return list;
+
+                var classifications = OptiCore.Core.Scanner.ListClassifiedProcesses(input.ExcludedSet);
+                foreach (var c in classifications)
+                {
+                    if (ct.IsCancellationRequested) break;
+                    list.Add(new ProcessRow(c, input.Tags));
+                }
+                return list;
+            }, ct);
+
+            if (!IsLoaded || _mainWindow is null) return;
+            if (ct.IsCancellationRequested) return;
+
+            ProcessGrid.ItemsSource = rows;
+        }
+        catch (OperationCanceledException) { /* 정상 취소 */ }
+        catch (Exception ex) { LogException("ScanProcesses", ex); }
+        finally
+        {
+            if (IsLoaded && _mainWindow is not null)
+            {
+                try { RefreshBtn.IsEnabled = true; } catch { /* 무시 */ }
+            }
+        }
+    }
+
+    // =================================================================
+    // 태그 지정
+    // =================================================================
+    private void OnTagAlwaysClean(object sender, RoutedEventArgs e) => SetTagOnSelected(ProcessTag.AlwaysClean);
+    private void OnTagFreezeDuringGame(object sender, RoutedEventArgs e) => SetTagOnSelected(ProcessTag.FreezeDuringGame);
+    private void OnTagNeverTouch(object sender, RoutedEventArgs e) => SetTagOnSelected(ProcessTag.NeverTouch);
+    private void OnClearTag(object sender, RoutedEventArgs e) => SetTagOnSelected(null);
+
+    private void SetTagOnSelected(ProcessTag? tag)
+    {
+        if (_mainWindow is null) return;
+        try
+        {
+            if (ProcessGrid.SelectedItem is not ProcessRow row) return;
+
+            if (row.Tier == ProcessTier.Tier0)
+            {
+                MessageBox.Show(Window.GetWindow(this),
+                    "Tier 0(절대 보호) 프로세스는 태그를 지정할 수 없습니다.",
+                    "잠금", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var tags = _mainWindow.Settings.ProcessTags;
+            string key = row.Name.ToLowerInvariant();
+            if (tag.HasValue) tags[key] = tag.Value;
+            else tags.Remove(key);
+
+            _mainWindow.SaveSettings();
+            row.Tag = tag;
+            ProcessGrid.Items.Refresh();
+        }
+        catch (Exception ex) { LogException("SetTagOnSelected", ex); }
+    }
+
+    // =================================================================
+    // DataGrid 표시용 래퍼
+    // =================================================================
+    private sealed class ProcessRow
+    {
+        public int Pid { get; }
+        public string Name { get; }
+        public double MemoryMb { get; }
+        public ProcessTier Tier { get; }
+
+        public string TierLabel => Tier switch
+        {
+            ProcessTier.Tier0 => "🔒 " + ProcessTierLabels.Get(Tier),
+            ProcessTier.Tier1 => "⚠ " + ProcessTierLabels.Get(Tier),
+            ProcessTier.Tier2 => "🧹 " + ProcessTierLabels.Get(Tier),
+            _ => ProcessTierLabels.Get(Tier),
+        };
+
+        public ProcessTag? Tag { get; set; }
+
+        public string TagLabel => Tag switch
+        {
+            ProcessTag.AlwaysClean => ProcessTagHelpers.Label(ProcessTag.AlwaysClean),
+            ProcessTag.FreezeDuringGame => ProcessTagHelpers.Label(ProcessTag.FreezeDuringGame),
+            ProcessTag.NeverTouch => ProcessTagHelpers.Label(ProcessTag.NeverTouch),
+            _ => "—",
+        };
+
+        public ProcessRow(ProcessClassification c, IReadOnlyDictionary<string, ProcessTag?> tags)
+        {
+            Pid = c.Pid;
+            Name = c.Name;
+            MemoryMb = c.MemoryMb;
+            Tier = c.Tier;
+            if (tags.TryGetValue(c.Name.ToLowerInvariant(), out var tag)) Tag = tag;
+        }
+    }
+
+    // =================================================================
+    // 화이트리스트 체크 상태 → [선택 항목 삭제] 버튼 IsEnabled
+    // =================================================================
+    /// <summary>화이트리스트 행의 IsChecked 변경 시 버튼 상태를 갱신한다.</summary>
+    private void OnWhitelistRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(WhitelistRow.IsChecked))
+        {
+            UpdateRemoveExcludeButtonState();
+        }
+    }
+
+    /// <summary>체크된 화이트리스트 항목이 1개 이상일 때만 버튼을 활성화한다.</summary>
+    private void UpdateRemoveExcludeButtonState()
+    {
+        try
+        {
+            bool anyChecked = false;
+            foreach (var r in _whitelistRows) { if (r.IsChecked) { anyChecked = true; break; } }
+            RemoveExcludeBtn.IsEnabled = anyChecked;
+        }
+        catch { /* 무시 */ }
+    }
+}

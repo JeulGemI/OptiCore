@@ -1,0 +1,706 @@
+<UserControl x:Class="OptiCore.UI.Views.Rebuild.Tabs.ProcessPolicyRebuildTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignHeight="760" d:DesignWidth="940"
+             Foreground="#FFFFFFFF">
+
+    <UserControl.Resources>
+        <!-- 8px 다크 슬림 ScrollBar Thumb 스타일 -->
+        <Style x:Key="DarkSlimScrollBarThumb" TargetType="{x:Type Thumb}">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border x:Name="ThumbBorder" Background="#FF2E2E33" CornerRadius="4"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF3F3F46"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF52525B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- DataGrid 내부 버티컬 스크롤바 스타일 -->
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid Background="Transparent" SnapsToDevicePixels="True">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource DarkSlimScrollBarThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 외곽 카드 컨테이너 (#18181B / #2E2E33, Radius 8) -->
+        <Style x:Key="FixedCardBorder" TargetType="Border">
+            <Setter Property="Background" Value="#FF18181B"/>
+            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+
+        <!-- 블루 프라이머리 새로고침 버튼 -->
+        <Style x:Key="BlueActionButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF2563EB"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#FF1D4ED8"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#FF1E40AF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#FF27272A"/>
+                                <Setter Property="Foreground" Value="#FF71717A"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- [회수] 개별 행 버튼 스타일 -->
+        <Style x:Key="ActionTrimButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF27272A"/>
+            <Setter Property="BorderBrush" Value="#FF3F3F46"/>
+            <Setter Property="Foreground" Value="#FF38BDF8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="MinWidth" Value="56"/>
+            <Setter Property="Padding" Value="6,3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF3F3F46"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF52525B"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF18181B"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF27272A"/>
+                                <Setter Property="Foreground" Value="#FF52525B"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- [종료] 개별 행 버튼 스타일 -->
+        <Style x:Key="ActionKillButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF2A1215"/>
+            <Setter Property="BorderBrush" Value="#FF7F1D1D"/>
+            <Setter Property="Foreground" Value="#FFFB7185"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="MinWidth" Value="56"/>
+            <Setter Property="Padding" Value="6,3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF4C0519"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FFE11D48"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF881337"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF18181B"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF27272A"/>
+                                <Setter Property="Foreground" Value="#FF52525B"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Tier 가시성 토글 전용 눈 뜸 / 눈 감음 벡터 스타일 -->
+        <Style x:Key="TierEyeIconStyle" TargetType="Path">
+            <Setter Property="Width" Value="13"/>
+            <Setter Property="Height" Value="13"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Data" Value="{DynamicResource IconActionEyeOff}"/>
+            <Setter Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True">
+                    <Setter Property="Data" Value="{DynamicResource IconActionEye}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 4대 독립 ToggleButton 스타일 (Tier 0 / Tier 1 / Tier 2 / Tier 3) -->
+        <Style x:Key="Tier0ToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="TogBd" Background="#FF4C0519" BorderBrush="#FFE11D48" BorderThickness="1"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="False">
+                                <Setter TargetName="TogBd" Property="Background" Value="#FF27272A"/>
+                                <Setter TargetName="TogBd" Property="BorderBrush" Value="#FF3F3F46"/>
+                                <Setter Property="Foreground" Value="#FF71717A"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="#FFFB7185"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TogBd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Tier1ToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="TogBd" Background="#FF451A03" BorderBrush="#FFD97706" BorderThickness="1"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="False">
+                                <Setter TargetName="TogBd" Property="Background" Value="#FF27272A"/>
+                                <Setter TargetName="TogBd" Property="BorderBrush" Value="#FF3F3F46"/>
+                                <Setter Property="Foreground" Value="#FF71717A"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="#FFFBBF24"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TogBd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Tier2ToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="TogBd" Background="#FF3F2C06" BorderBrush="#FFB45309" BorderThickness="1"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="False">
+                                <Setter TargetName="TogBd" Property="Background" Value="#FF27272A"/>
+                                <Setter TargetName="TogBd" Property="BorderBrush" Value="#FF3F3F46"/>
+                                <Setter Property="Foreground" Value="#FF71717A"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="#FFFDE047"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TogBd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Tier3ToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="TogBd" Background="#FF064E3B" BorderBrush="#FF059669" BorderThickness="1"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="False">
+                                <Setter TargetName="TogBd" Property="Background" Value="#FF27272A"/>
+                                <Setter TargetName="TogBd" Property="BorderBrush" Value="#FF3F3F46"/>
+                                <Setter Property="Foreground" Value="#FF71717A"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="#FF34D399"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TogBd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 딥 다크 정렬 선택 ComboBox 스타일 -->
+        <ControlTemplate x:Key="DarkSortComboToggleTemplate" TargetType="ToggleButton">
+            <Border x:Name="ToggleBorder" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="5">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="26"/>
+                    </Grid.ColumnDefinitions>
+                    <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 0 0 L 4 4 L 8 0 Z" Fill="#FFA1A1AA"/>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="ToggleBorder" Property="BorderBrush" Value="#FF2563EB"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <Style x:Key="PureDarkComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Foreground" Value="#FFA1A1AA"/>
+            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Template="{StaticResource DarkSortComboToggleTemplate}" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                            <ContentPresenter IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}"
+                                              Margin="10,5,26,5" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                            <Popup Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Grid MinWidth="{TemplateBinding ActualWidth}" MaxHeight="220" SnapsToDevicePixels="True">
+                                    <Border Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="5" Margin="0,3,0,0">
+                                        <ScrollViewer SnapsToDevicePixels="True">
+                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="#FF18181B"/>
+            <Setter Property="Foreground" Value="#FFD4D4D8"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#FF222226"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#FF1E293B"/>
+                                <Setter Property="Foreground" Value="#FF60A5FA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- [헤더 세로 정렬 스타일] -->
+        <Style x:Key="BaseHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Foreground" Value="#FFA1A1AA"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridColumnHeader">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LeftHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource BaseHeaderStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="12,8"/>
+        </Style>
+
+        <Style x:Key="CenterHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource BaseHeaderStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="0,8"/>
+        </Style>
+
+        <Style x:Key="RightHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource BaseHeaderStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Right"/>
+            <Setter Property="Padding" Value="0,8,12,8"/>
+        </Style>
+
+        <!-- DataGrid 행 스타일 (Tier 0 14% 틴트 및 1px 로즈 레드 테두리, 기본 화살표 커서 유지) -->
+        <Style x:Key="DarkDataGridRowStyle" TargetType="DataGridRow">
+            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="BorderBrush" Value="#FF1E1E24"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Cursor" Value="Arrow"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FF1E1E24"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#FF1E293B"/>
+                </Trigger>
+                <DataTrigger Binding="{Binding IsTier0}" Value="True">
+                    <Setter Property="Background" Value="#244C0519"/>
+                    <Setter Property="BorderBrush" Value="#FFE11D48"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- DataGrid 셀 스타일 -->
+        <Style x:Key="DarkDataGridCellStyle" TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Arrow"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- [가상화 헌법] ScrollViewer 감싸기 전면 배제 -->
+    <Grid Margin="24,20,24,24">
+        <Grid.RowDefinitions>
+            <!-- [1단] 상단 헤더 및 새로고침 단독 배치 라인 -->
+            <RowDefinition Height="Auto"/>
+            <!-- [2단 및 메인 카드] 4대 티어 필터 바 + 6대 컬럼 DataGrid + 4대 대칭 풋터 -->
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ========================================================================= -->
+        <!-- [1단: 헤더 및 새로고침 단독 배치 라인 (일괄 트림 제거로 여백 극대화)]        -->
+        <!-- ========================================================================= -->
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 좌측: 메인 타이틀 + 카운트 뱃지 + 서브 캡션 -->
+            <StackPanel Grid.Column="0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path Data="{DynamicResource IconProcessPolicy}" Fill="#FF60A5FA" Width="20" Height="20" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock FontSize="20" FontWeight="Bold" Foreground="#FFFFFFFF" Text="프로세스 관리"/>
+
+                    <!-- 카운트 뱃지 -->
+                    <Border Background="#FF1E293B" BorderBrush="#FF2563EB" BorderThickness="1" CornerRadius="4"
+                            Padding="8,2" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontSize="12" Foreground="#FFA1A1AA" Text="실행 중인 프로세스 "/>
+                            <TextBlock x:Name="TxtProcessCountBadge" FontSize="12" FontWeight="Bold" Foreground="#FF60A5FA" Text="(0개)"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <TextBlock FontSize="11" Foreground="#FFA1A1AA" Margin="0,4,0,0" Text="백그라운드 프로세스 안전 등급 및 자원 모니터링 (5초 스마트 자동 갱신)"/>
+            </StackPanel>
+
+            <!-- 우측: [새로고침] 단독 버튼 -->
+            <Button Grid.Column="1" x:Name="BtnRefreshProcesses" Style="{StaticResource BlueActionButtonStyle}"
+                    Click="OnRefreshProcessesClick" MinWidth="100" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path Data="{DynamicResource IconActionRefresh}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock Text="새로고침" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- ========================================================================= -->
+        <!-- [메인 카드 컨테이너]: [2단 4대 토글 바] + 6대 컬럼 DataGrid + 4대 대칭 풋터   -->
+        <!-- ========================================================================= -->
+        <Border Grid.Row="1" Style="{StaticResource FixedCardBorder}" Padding="16,14">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <!-- [2단] 4대 독립 티어 토글 & 정렬 컨트롤 라인 -->
+                    <RowDefinition Height="Auto"/>
+                    <!-- DataGrid 가상화 영역 -->
+                    <RowDefinition Height="*"/>
+                    <!-- 하단 4대 대칭 가이드 풋터 -->
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- [2단: 4대 독립 티어 토글 & 정렬 컨트롤 라인] -->
+                <Grid Grid.Row="0" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 좌측: 4대 독립 가시성 토글 칩 (Tier 0 / Tier 1 / Tier 2 / Tier 3 분리) -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- 1. Tier 0 보호 -->
+                        <ToggleButton x:Name="ToggleTier0" Style="{StaticResource Tier0ToggleStyle}" IsChecked="True"
+                                      Click="OnTierToggleClick" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Style="{StaticResource TierEyeIconStyle}"/>
+                                <TextBlock Text="Tier 0 보호"/>
+                            </StackPanel>
+                        </ToggleButton>
+
+                        <!-- 2. Tier 1 주의 (상주 앱) -->
+                        <ToggleButton x:Name="ToggleTier1" Style="{StaticResource Tier1ToggleStyle}" IsChecked="True"
+                                      Click="OnTierToggleClick" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Style="{StaticResource TierEyeIconStyle}"/>
+                                <TextBlock Text="Tier 1 주의"/>
+                            </StackPanel>
+                        </ToggleButton>
+
+                        <!-- 3. Tier 2 정리 권장 (브라우저 등) -->
+                        <ToggleButton x:Name="ToggleTier2" Style="{StaticResource Tier2ToggleStyle}" IsChecked="True"
+                                      Click="OnTierToggleClick" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Style="{StaticResource TierEyeIconStyle}"/>
+                                <TextBlock Text="Tier 2 정리 권장"/>
+                            </StackPanel>
+                        </ToggleButton>
+
+                        <!-- 4. Tier 3 집중 정리 (유휴 서비스) -->
+                        <ToggleButton x:Name="ToggleTier3" Style="{StaticResource Tier3ToggleStyle}" IsChecked="True"
+                                      Click="OnTierToggleClick" Margin="0,0,0,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Style="{StaticResource TierEyeIconStyle}"/>
+                                <TextBlock Text="Tier 3 집중 정리"/>
+                            </StackPanel>
+                        </ToggleButton>
+                    </StackPanel>
+
+                    <!-- 우측: 정렬 콤보박스 ('메모리 점유율' 통일) -->
+                    <ComboBox Grid.Column="1" x:Name="ComboSortCriteria" Style="{StaticResource PureDarkComboBoxStyle}"
+                              MinWidth="180" SelectionChanged="OnSortCriteriaChanged" SelectedIndex="0" VerticalAlignment="Center">
+                        <ComboBoxItem Content="메모리 점유율 (내림차순) ↓"/>
+                        <ComboBoxItem Content="메모리 점유율 (오름차순) ↑"/>
+                        <ComboBoxItem Content="CPU 점유율 (내림차순) ↓"/>
+                        <ComboBoxItem Content="CPU 점유율 (오름차순) ↑"/>
+                        <ComboBoxItem Content="프로세스명 (가나다순)"/>
+                    </ComboBox>
+                </Grid>
+
+                <!-- DataGrid (6대 컬럼) -->
+                <DataGrid Grid.Row="1" x:Name="ProcessDataGrid"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          CanUserResizeRows="False"
+                          IsReadOnly="True"
+                          SelectionMode="Single"
+                          SelectionUnit="FullRow"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="#FF1E1E24"
+                          Background="#FF111114"
+                          BorderBrush="#FF2E2E33"
+                          BorderThickness="1"
+                          RowHeight="34"
+                          RowStyle="{StaticResource DarkDataGridRowStyle}"
+                          CellStyle="{StaticResource DarkDataGridCellStyle}"
+                          VirtualizingStackPanel.IsVirtualizing="True"
+                          VirtualizingStackPanel.VirtualizationMode="Recycling"
+                          ScrollViewer.IsDeferredScrollingEnabled="False"
+                          EnableRowVirtualization="True"
+                          ScrollViewer.CanContentScroll="True">
+
+                    <DataGrid.Columns>
+                        <!-- 1. 안전 등급 (95px, 뱃지 Width="74" 고정) -->
+                        <DataGridTemplateColumn Header="안전 등급" Width="95" HeaderStyle="{StaticResource CenterHeaderStyle}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Background="{Binding TierBg}" BorderBrush="{Binding TierBorder}" BorderThickness="1"
+                                            CornerRadius="4" Width="74" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding TierText}" Foreground="{Binding TierFg}" FontSize="11" FontWeight="Bold"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- 2. 프로세스명 (* 가변) -->
+                        <DataGridTemplateColumn Header="프로세스명" Width="*" HeaderStyle="{StaticResource LeftHeaderStyle}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                        <Border Width="16" Height="16" Margin="0,0,8,0" Visibility="Collapsed"/>
+                                        <TextBlock Text="{Binding ProcessName}" Foreground="#FFFFFFFF" FontWeight="Bold" FontSize="13"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- 3. PID (80px) -->
+                        <DataGridTemplateColumn Header="PID" Width="80" HeaderStyle="{StaticResource CenterHeaderStyle}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Pid}" Foreground="#FF71717A" FontSize="11"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- 4. 메모리(RAM) (115px) -->
+                        <DataGridTemplateColumn Header="메모리(RAM)" Width="115" HeaderStyle="{StaticResource RightHeaderStyle}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding WorkingSetText}" Foreground="#FF38BDF8" FontWeight="Bold" FontSize="12"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- 5. CPU 점유율 (95px) -->
+                        <DataGridTemplateColumn Header="CPU 점유율" Width="95" HeaderStyle="{StaticResource RightHeaderStyle}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding CpuText}" Foreground="#FFA1A1AA" FontSize="12"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- 6. 작업 컬럼 (140px, [회수] 및 [종료] 액션) -->
+                        <DataGridTemplateColumn Header="작업" Width="140" HeaderStyle="{StaticResource CenterHeaderStyle}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource ActionTrimButtonStyle}" Content="회수"
+                                                IsEnabled="{Binding IsActionEnabled}" Click="OnRowTrimClick" Margin="0,0,6,0"/>
+                                        <Button Style="{StaticResource ActionKillButtonStyle}" Content="종료"
+                                                IsEnabled="{Binding IsActionEnabled}" Click="OnRowKillClick"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- 하단 보호 정책 가이드 풋터 (4대 대칭 뱃지 반영) -->
+                <DockPanel Grid.Row="2" Margin="0,10,0,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Tier 0 -->
+                        <Border Background="#FF4C0519" BorderBrush="#FFE11D48" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,4,0">
+                            <TextBlock Text="Tier 0" Foreground="#FFFB7185" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock FontSize="11" Foreground="#FFA1A1AA" Text="시스템 보호(잠금)" Margin="0,0,10,0"/>
+
+                        <!-- Tier 1 -->
+                        <Border Background="#FF451A03" BorderBrush="#FFD97706" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,4,0">
+                            <TextBlock Text="Tier 1" Foreground="#FFFBBF24" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock FontSize="11" Foreground="#FFA1A1AA" Text="상주 앱(수동 제어)" Margin="0,0,10,0"/>
+
+                        <!-- Tier 2 -->
+                        <Border Background="#FF3F2C06" BorderBrush="#FFB45309" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,4,0">
+                            <TextBlock Text="Tier 2" Foreground="#FFFDE047" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock FontSize="11" Foreground="#FFA1A1AA" Text="정리 권장(선별 수동)" Margin="0,0,10,0"/>
+
+                        <!-- Tier 3 -->
+                        <Border Background="#FF064E3B" BorderBrush="#FF059669" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,4,0">
+                            <TextBlock Text="Tier 3" Foreground="#FF34D399" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock FontSize="11" Foreground="#FFA1A1AA" Text="집중 정리(유휴 서비스)"/>
+                    </StackPanel>
+                    <TextBlock x:Name="TxtTotalMemorySummary" FontSize="11.5" Foreground="#FFA1A1AA" HorizontalAlignment="Right"
+                               VerticalAlignment="Center" Text="총 감시 프로세스 메모리: 0.0 MB"/>
+                </DockPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

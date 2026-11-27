@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.17763.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>OptiCore.Services</AssemblyName>
+    <RootNamespace>OptiCore.Services</RootNamespace>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OptiCore.Models\OptiCore.Models.csproj" />
+    <ProjectReference Include="..\OptiCore.Core\OptiCore.Core.csproj" />
+  </ItemGroup>
+
+  <!-- 외부 NuGet 패키지 의존 0. 표준 BCL + Core P/Invoke만 사용. -->
+
+
+  <ItemGroup>
+    <!-- v3.0.0: WMI 기반 GPU 정보 조회 (Win32_VideoController) -->
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+</Project>

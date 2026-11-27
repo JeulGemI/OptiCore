@@ -1,0 +1,49 @@
+<Window x:Class="OptiCore.UI.Views.Rebuild.Modals.GameBoostToastWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="OptiCore Toast"
+        Width="310" Height="70"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        WindowStartupLocation="Manual"
+        PreviewMouseLeftButtonDown="OnToastPreviewMouseDown"
+        PreviewMouseLeftButtonUp="OnToastPreviewMouseUp">
+
+    <Grid x:Name="RootGrid" RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+            <TransformGroup>
+                <ScaleTransform x:Name="ToastScale" ScaleX="1.0" ScaleY="1.0"/>
+                <TranslateTransform x:Name="ToastTranslate" Y="0"/>
+            </TransformGroup>
+        </Grid.RenderTransform>
+
+        <!-- [X] 버튼이 제거된 미니멀 310x70 딥 다크 플로팅 카드 -->
+        <Border Background="#FF18181B" BorderBrush="#FF2563EB" BorderThickness="1" CornerRadius="8" Padding="14,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 좌측 부스트 인디케이터 아이콘 -->
+                <Border Grid.Column="0" Width="36" Height="36" Background="#FF1E293B" CornerRadius="6" Margin="0,0,12,0" VerticalAlignment="Center">
+                    <Path Data="M 7 19 L 14 5 L 12 15 L 21 15 L 10 29 L 12 19 Z"
+                          Fill="#FF60A5FA" Width="16" Height="18" Stretch="Uniform"
+                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+
+                <!-- 중앙 타이틀 및 설명 -->
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="게임 부스트 가속 활성화" FontSize="13" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                    <TextBlock Text="MMCSS 및 저지연 세션이 가동되었습니다." FontSize="11" Foreground="#FFA1A1AA" Margin="0,2,0,0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

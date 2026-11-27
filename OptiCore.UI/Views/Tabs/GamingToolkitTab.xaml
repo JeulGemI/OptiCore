@@ -1,0 +1,111 @@
+<UserControl x:Class="OptiCore.UI.Views.Tabs.GamingToolkitTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             d:DesignHeight="600" d:DesignWidth="800">
+    <Grid>
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" x:Name="DeckToolsPanel" VerticalScrollBarVisibility="Auto" Visibility="Visible">
+                        <StackPanel Margin="0,0,10,0">
+                            <!-- [카드 1] 마우스 커서 락 (듀얼 모니터 이탈 방지) -->
+                            <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="마우스 커서 락 (듀얼 모니터 이탈 방지)" FontSize="15" FontWeight="Bold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="게임 도중 마우스가 보조 모니터로 튀어나가지 않도록 영역을 고정합니다. Alt+Tab 시 자동 해제"
+                                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,12" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <RadioButton x:Name="CursorLockPrimaryRadio" Content="주 모니터 영역 (Primary Monitor)"
+                                                     IsChecked="True" GroupName="CursorLockMode"
+                                                     Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,16,0" />
+                                        <RadioButton x:Name="CursorLockActiveWindowRadio" Content="현재 게임 창 (Active Window)"
+                                                     GroupName="CursorLockMode" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Button x:Name="CursorLockToggleButton" Content="커서 락 활성화" Click="OnCursorLockToggleClick"
+                                                Padding="16,8" />
+                                        <TextBlock x:Name="CursorLockStatusText" Text="상태: 해제됨"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- [카드 2] 6대 FPS 인게임 eDPI & 감도 변환기 -->
+                            <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="인게임 eDPI &amp; 마우스 감도 변환기" FontSize="15" FontWeight="Bold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="6대 주요 FPS 간 감도 환산 및 360도 회전 거리(cm/360)를 정밀 연산합니다."
+                                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,12" />
+                                    <WrapPanel Margin="0,0,0,8" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                                            <TextBlock Text="마우스 DPI:" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBox x:Name="MouseDpiInputText" Text="800" Width="80" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                                            <TextBlock Text="기준 게임:" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <ComboBox x:Name="SourceGameComboBox" Width="140" SelectedIndex="0" VerticalAlignment="Center">
+                                                <ComboBoxItem Content="발로란트" />
+                                                <ComboBoxItem Content="오버워치 2" />
+                                                <ComboBoxItem Content="CS2 / Apex" />
+                                                <ComboBoxItem Content="배틀그라운드" />
+                                                <ComboBoxItem Content="레인보우 식스 시즈" />
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                                            <TextBlock Text="기준 감도:" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBox x:Name="SourceSensInputText" Text="0.35" Width="80" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,8">
+                                            <TextBlock Text="목표 게임:" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <ComboBox x:Name="TargetGameComboBox" Width="140" SelectedIndex="1" VerticalAlignment="Center">
+                                                <ComboBoxItem Content="발로란트" />
+                                                <ComboBoxItem Content="오버워치 2" />
+                                                <ComboBoxItem Content="CS2 / Apex" />
+                                                <ComboBoxItem Content="배틀그라운드" />
+                                                <ComboBoxItem Content="레인보우 식스 시즈" />
+                                            </ComboBox>
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    <Button x:Name="CalculateSensButton" Content="감도 변환 및 cm/360 계산"
+                                            Click="OnCalculateSensClick" Margin="0,8,0,0" Padding="14,6" HorizontalAlignment="Left" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                        <TextBlock x:Name="TargetSensResultText" Text="환산 감도: —" FontWeight="Bold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                                        <TextBlock x:Name="Cm360ResultText" Text="360° 회전 거리: — cm"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                                        <Button x:Name="CopyTargetSensButton" Content="결과 복사" Click="OnCopyTargetSensClick"
+                                                Padding="10,4" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- [카드 3] 게임 서버 레이턴시 (Ping) 진단 -->
+                            <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="게임 서버 레이턴시 (Ping) 진단" FontSize="15" FontWeight="Bold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="주요 게임 서버 및 게이트웨이와의 실시간 통신 지연 시간을 측정합니다."
+                                               FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,12" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Button x:Name="RunPingTestButton" Content="지연 시간 실측 시작" Click="OnRunPingTestClick"
+                                                Padding="14,6" />
+                                        <TextBlock x:Name="PingResultSummaryText" Text="측정 대기 중"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+    </Grid>
+</UserControl>

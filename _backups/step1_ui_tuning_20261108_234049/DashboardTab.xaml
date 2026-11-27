@@ -1,0 +1,240 @@
+<UserControl x:Class="OptiCore.UI.Views.Tabs.DashboardTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:OptiCore.UI.Views.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
+        <StackPanel>
+
+            <!-- 실시간 시스템 상태 -->
+            <GroupBox Margin="0,0,0,12">
+                <GroupBox.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconCpu}" Fill="{DynamicResource AccentBrush}" Width="16" Height="16" Stretch="Uniform" SnapsToDevicePixels="True" UseLayoutRounding="True" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock Text="시스템 상태" VerticalAlignment="Center" />
+                    </StackPanel>
+                </GroupBox.Header>
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,8">
+                        <CheckBox x:Name="RamToggle"    Content="RAM"       IsChecked="True" Margin="0,0,14,0" Checked="OnGaugeToggleChanged" Unchecked="OnGaugeToggleChanged"/>
+                        <CheckBox x:Name="CpuToggle"    Content="CPU"       IsChecked="True" Margin="0,0,14,0" Checked="OnGaugeToggleChanged" Unchecked="OnGaugeToggleChanged"/>
+                        <CheckBox x:Name="GpuToggle"    Content="GPU"       IsChecked="True" Checked="OnGaugeToggleChanged" Unchecked="OnGaugeToggleChanged"/>
+                    </StackPanel>
+                <Grid Margin="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <ctl:CircularGaugeControl x:Name="RamGauge"
+                                              Grid.Column="0"
+                                              Title="RAM"
+                                              MaxWidth="110" MaxHeight="110"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              Margin="8" />
+                    <ctl:CircularGaugeControl x:Name="CpuGauge"
+                                              Grid.Column="1"
+                                              Title="CPU"
+                                              MaxWidth="110" MaxHeight="110"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              Margin="8" />
+
+                    <ctl:CircularGaugeControl x:Name="GpuGauge"
+                                              Grid.Column="2"
+                                              Title="GPU"
+                                              MaxWidth="110" MaxHeight="110"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              Margin="8" />
+                </Grid>
+
+                    <!-- [v3.4.0] Phase 4-A — 하단 3대 상세 카드 (60초 스파크라인) -->
+                    <Grid Margin="6,12,6,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- RAM 상세 카드 -->
+                        <Border x:Name="RamDetailCard" Grid.Column="0"
+                                Background="{DynamicResource BgBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10"
+                                Margin="4,0">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Path Data="{StaticResource IconRamGauge}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock Text="RAM 상세" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
+                                </StackPanel>
+                                <TextBlock x:Name="RamDetailValueText"
+                                           Text="0.0 / 0.0 GB"
+                                           FontSize="15" FontWeight="Bold"
+                                           Foreground="{DynamicResource TextBrush}"
+                                           Margin="0,0,0,6" />
+                                <ProgressBar x:Name="RamDetailBar"
+                                             Height="6" Minimum="0" Maximum="100" Value="0"
+                                             BorderThickness="0"
+                                             Foreground="{DynamicResource AccentBrush}"
+                                             Margin="0,0,0,8" />
+                                <TextBlock Text="📈 최근 60초" FontSize="10"
+                                           Foreground="{DynamicResource SubtextBrush}"
+                                           Margin="0,0,0,4" />
+                                <ctl:SparklineChart x:Name="RamSparkline"
+                                                    Height="40"
+                                                    MaxValue="100"
+                                                    MaxSamples="60"
+                                                    LineBrush="{DynamicResource AccentBrush}"
+                                                    FillBrush="{DynamicResource AccentBrush}" />
+                            </StackPanel>
+                        </Border>
+
+
+                        <!-- CPU 상세 카드 -->
+                        <Border x:Name="CpuDetailCard" Grid.Column="1"
+                                Background="{DynamicResource BgBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10"
+                                Margin="4,0">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Path Data="{StaticResource IconCpu}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock Text="CPU 상세" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
+                                </StackPanel>
+                                <TextBlock x:Name="CpuDetailValueText"
+                                           Text="0.0%"
+                                           FontSize="15" FontWeight="Bold"
+                                           Foreground="{DynamicResource TextBrush}"
+                                           Margin="0,0,0,6" />
+                                <ProgressBar x:Name="CpuDetailBar"
+                                             Height="6" Minimum="0" Maximum="100" Value="0"
+                                             BorderThickness="0"
+                                             Foreground="{DynamicResource AccentBrush}"
+                                             Margin="0,0,0,8" />
+                                <TextBlock Text="📈 최근 60초" FontSize="10"
+                                           Foreground="{DynamicResource SubtextBrush}"
+                                           Margin="0,0,0,4" />
+                                <ctl:SparklineChart x:Name="CpuSparkline"
+                                                    Height="40"
+                                                    MaxValue="100"
+                                                    MaxSamples="60"
+                                                    LineBrush="{DynamicResource AccentBrush}"
+                                                    FillBrush="{DynamicResource AccentBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- GPU 상세 카드 [v3.5.0_alpha] -->
+                        <Border x:Name="GpuDetailCard" Grid.Column="2"
+                                Background="{DynamicResource BgBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10"
+                                Margin="4,0">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Path Data="{StaticResource IconCpu}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock Text="GPU 상세" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}" />
+                                </StackPanel>
+                                <TextBlock x:Name="GpuDetailValueText"
+                                           Text="0.0% (— °C)"
+                                           FontSize="15" FontWeight="Bold"
+                                           Foreground="{DynamicResource TextBrush}"
+                                           Margin="0,0,0,6" />
+                                <ProgressBar x:Name="GpuDetailBar"
+                                             Height="6" Minimum="0" Maximum="100" Value="0"
+                                             BorderThickness="0"
+                                             Foreground="{DynamicResource AccentBrush}"
+                                             Margin="0,0,0,8" />
+                                <TextBlock Text="📈 최근 60초" FontSize="10"
+                                           Foreground="{DynamicResource SubtextBrush}"
+                                           Margin="0,0,0,4" />
+                                <ctl:SparklineChart x:Name="GpuSparkline"
+                                                    Height="40"
+                                                    MaxValue="100"
+                                                    MaxSamples="60"
+                                                    LineBrush="{DynamicResource AccentBrush}"
+                                                    FillBrush="{DynamicResource AccentBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- [v3.6.0 제거 - 좌하단 상시 상태바로 일원화: 게임 감시 상태 GroupBox] -->
+
+            <!-- 액션 버튼 -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <Button x:Name="DeepCleanButton"
+                        Padding="16,10"
+                        Margin="0,0,8,0"
+                        Click="OnDeepCleanClick" >
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconDeepClean}" Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" Width="16" Height="16" Stretch="Uniform" SnapsToDevicePixels="True" UseLayoutRounding="True" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock Text="최적화 실행" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- 딥 클린 결과 리포트 -->
+            <GroupBox Margin="0,0,0,12">
+                <GroupBox.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconDeepClean}" Fill="{DynamicResource AccentBrush}" Width="16" Height="16" Stretch="Uniform" SnapsToDevicePixels="True" UseLayoutRounding="True" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock Text="최근 최적화 내역" VerticalAlignment="Center" />
+                    </StackPanel>
+                </GroupBox.Header>
+                <TextBox x:Name="ReportText"
+                         IsReadOnly="True"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         Height="120"
+                         Text="아직 실행된 딥 클린이 없습니다."
+                         Margin="6" />
+            </GroupBox>
+
+            <!-- 유틸 버튼 -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <Button x:Name="ShowLogButton"
+                        Padding="16,10"
+                        Margin="0,0,8,0"
+                        Click="OnShowLogClick" >
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconDocument}" Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" Width="16" Height="16" Stretch="Uniform" SnapsToDevicePixels="True" UseLayoutRounding="True" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock Text="로그 보기" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="OpenRecycleButton"
+                        Padding="16,10"
+                        Click="OnOpenRecycleClick" >
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconTrash}" Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" Width="16" Height="16" Stretch="Uniform" SnapsToDevicePixels="True" UseLayoutRounding="True" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock Text="휴지통 열기" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- 최근 조치 내역 -->
+            <GroupBox Margin="0,0,0,12">
+                <GroupBox.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconHistory}" Fill="{DynamicResource AccentBrush}" Width="16" Height="16" Stretch="Uniform" SnapsToDevicePixels="True" UseLayoutRounding="True" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBlock Text="작업 기록" VerticalAlignment="Center" />
+                    </StackPanel>
+                </GroupBox.Header>
+                <ListBox x:Name="HistoryList"
+                         MinHeight="180"
+                         MaxHeight="320"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" />
+            </GroupBox>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

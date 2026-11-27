@@ -1,0 +1,410 @@
+<UserControl x:Class="OptiCore.UI.Views.Rebuild.Tabs.GamingToolkitRebuildTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignHeight="740" d:DesignWidth="840"
+             Foreground="#FFFFFFFF">
+
+    <UserControl.Resources>
+        <!-- 다크 슬림 ScrollBar 템플릿 -->
+        <Style x:Key="DarkSlimScrollBarThumb" TargetType="{x:Type Thumb}">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border x:Name="ThumbBorder" Background="#FF2E2E33" CornerRadius="4"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF3F3F46"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF52525B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Background" Value="#FF0F0F11"/>
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid Background="Transparent" SnapsToDevicePixels="True">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource DarkSlimScrollBarThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FixedCardBorder" TargetType="Border">
+            <Setter Property="Background" Value="#FF18181B"/>
+            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+
+        <Style x:Key="BlueActionButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF2563EB"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Padding" Value="18,9"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#FF1D4ED8"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#FF1E40AF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#FF374151"/>
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#FF4B5563"/>
+                                <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1"/>
+                                <Setter Property="Foreground" Value="#FFF3F4F6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DarkSubActionButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF222226"/>
+            <Setter Property="Foreground" Value="#FFD4D4D8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="SubBtnBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SubBtnBorder" Property="Background" Value="#FF2E2E33"/>
+                                <Setter TargetName="SubBtnBorder" Property="BorderBrush" Value="#FF3B82F6"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DarkInputBoxStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5">
+                            <ScrollViewer x:Name="PART_ContentHost"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF3B82F6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- [핵심] 완전 무결 딥 다크 ComboBoxItem 스타일 -->
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="#FF18181B"/>
+            <Setter Property="Foreground" Value="#FFD4D4D8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#FF222226"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#FF1E293B"/>
+                                <Setter Property="Foreground" Value="#FF60A5FA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- [핵심] 완전 무결 딥 다크 ComboBox 템플릿 (순정 흰색 상자 완전 제거 + 이벤트 안전 보장) -->
+        <ControlTemplate x:Key="DarkComboBoxToggleButtonTemplate" TargetType="ToggleButton">
+            <Border x:Name="ToggleBorder" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="5">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="32"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- 우측 드롭다운 화살표 벡터 -->
+                    <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Data="M 0 0 L 4 4 L 8 0 Z" Fill="#FFA1A1AA"/>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="ToggleBorder" Property="BorderBrush" Value="#FF3B82F6"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <Style x:Key="PureDarkComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <!-- 1. 배경 및 화살표 버튼 -->
+                            <ToggleButton x:Name="ToggleButton" Template="{StaticResource DarkComboBoxToggleButtonTemplate}"
+                                          Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                            <!-- 2. 현재 선택된 텍스트 표시 구역 -->
+                            <ContentPresenter x:Name="ContentSite" IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                              Margin="12,7,32,7"
+                                              VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                            <!-- 3. 드롭다운 다크 팝업 -->
+                            <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Grid x:Name="DropDown" SnapsToDevicePixels="True" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="220">
+                                    <Border Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6" Margin="0,4,0,0">
+                                        <ScrollViewer SnapsToDevicePixels="True">
+                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CapsuleRadioStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#FFD4D4D8"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="RadioBorder" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1"
+                                CornerRadius="6" Padding="14,8" Margin="0,0,10,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RadioBorder" Property="BorderBrush" Value="#FF3B82F6"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="RadioBorder" Property="Background" Value="#FF1E293B"/>
+                                <Setter TargetName="RadioBorder" Property="BorderBrush" Value="#FF3B82F6"/>
+                                <Setter Property="Foreground" Value="#FF60A5FA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid Margin="24,20,24,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- [Row 0] 상단 헤더 -->
+            <Grid Grid.Row="0" Margin="0,0,0,18">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Path Data="{DynamicResource IconGamingToolkit}" Fill="#FF60A5FA" Width="20" Height="20" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock FontSize="20" FontWeight="Bold" Foreground="#FFFFFFFF" Text="게이밍 툴킷" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock FontSize="12" Foreground="#FFD4D4D8" Margin="0,4,0,0" Text="인게임 몰입도 향상 및 조작 환경 최적화 도구 모음"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- [Row 1] 카드 1: 마우스 커서 락 -->
+            <Border Grid.Row="1" Style="{StaticResource FixedCardBorder}" Margin="0,0,0,16" Padding="18,16">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,14" LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Left">
+                            <TextBlock FontSize="14" FontWeight="Bold" Foreground="#FFFFFFFF" Text="마우스 커서 락 (Mouse Cursor Lock)"/>
+                            <TextBlock FontSize="11.5" Foreground="#FFD4D4D8" Margin="0,3,0,0" Text="FPS 및 전체 화면 게임 중 마우스 커서가 보조 모니터로 이탈하는 현상을 방지합니다."/>
+                        </StackPanel>
+                        <!-- 알약 뱃지: 세로 늘어남 방지 (VerticalAlignment Center) -->
+                        <Border DockPanel.Dock="Right" VerticalAlignment="Center" Background="#FF1E293B" BorderBrush="#FF3B82F6" BorderThickness="1"
+                                CornerRadius="4" Padding="10,4">
+                            <TextBlock x:Name="CursorLockStatusBadge" FontSize="11" FontWeight="Bold" Foreground="#FF60A5FA" Text="잠금 대기 중"/>
+                        </Border>
+                    </DockPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <RadioButton x:Name="RadioPrimaryMonitor" Content="주 모니터 영역 가둠 (Primary Monitor)"
+                                     Style="{StaticResource CapsuleRadioStyle}" IsChecked="True"/>
+                        <RadioButton x:Name="RadioActiveWindow" Content="활성 게임 창 영역 가둠 (Active Window)"
+                                     Style="{StaticResource CapsuleRadioStyle}"/>
+                    </StackPanel>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" x:Name="ToggleCursorLockButton" Content="커서 락 활성화"
+                                Style="{StaticResource BlueActionButtonStyle}" MinWidth="145" Click="OnToggleCursorLockClick"/>
+                        <TextBlock Grid.Column="1" x:Name="CursorLockDescText" FontSize="11.5" Foreground="#FFA1A1AA"
+                                   VerticalAlignment="Center" Margin="14,0,0,0" Text="상태: 마우스 잠금 해제됨 (Alt+Tab 안전 자동 해제)"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- [Row 2] 카드 2: 6대 FPS eDPI 및 회전 거리 변환기 -->
+            <Border Grid.Row="2" Style="{StaticResource FixedCardBorder}" Padding="18,16">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock FontSize="14" FontWeight="Bold" Foreground="#FFFFFFFF" Text="6대 FPS eDPI 및 회전 거리 변환기"/>
+                            <TextBlock FontSize="11.5" Foreground="#FFD4D4D8" Margin="0,3,0,0" Text="게임 간 시야각(FOV) 및 고유 감도 상수를 반영하여 360도 회전 거리(cm/360)를 일치시킵니다."/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- 기준 DPI -->
+                        <StackPanel Grid.Row="0" Grid.Column="0">
+                            <TextBlock FontSize="11.5" Foreground="#FFD4D4D8" Margin="0,0,0,5" Text="기준 마우스 DPI"/>
+                            <TextBox x:Name="TxtMouseDpi" Text="800" Style="{StaticResource DarkInputBoxStyle}"/>
+                        </StackPanel>
+
+                        <!-- 기준 감도 -->
+                        <StackPanel Grid.Row="0" Grid.Column="2">
+                            <TextBlock FontSize="11.5" Foreground="#FFD4D4D8" Margin="0,0,0,5" Text="기준 인게임 감도"/>
+                            <TextBox x:Name="TxtSourceSens" Text="0.35" Style="{StaticResource DarkInputBoxStyle}"/>
+                        </StackPanel>
+
+                        <!-- 출발 게임 (완전 다크 스타일 적용) -->
+                        <StackPanel Grid.Row="2" Grid.Column="0">
+                            <TextBlock FontSize="11.5" Foreground="#FFD4D4D8" Margin="0,0,0,5" Text="출발 게임 (현재 감도)"/>
+                            <ComboBox x:Name="ComboSourceGame" Style="{StaticResource PureDarkComboBoxStyle}" SelectedIndex="0">
+                                <ComboBoxItem Content="발로란트 (VALORANT)" Tag="valorant"/>
+                                <ComboBoxItem Content="오버워치 2 (Overwatch 2)" Tag="overwatch"/>
+                                <ComboBoxItem Content="CS2 / Apex 레전드" Tag="cs2"/>
+                                <ComboBoxItem Content="배틀그라운드 (PUBG)" Tag="pubg"/>
+                                <ComboBoxItem Content="레인보우 식스 시즈" Tag="r6"/>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <!-- 목표 게임 (완전 다크 스타일 적용, 기본값: CS2) -->
+                        <StackPanel Grid.Row="2" Grid.Column="2">
+                            <TextBlock FontSize="11.5" Foreground="#FFD4D4D8" Margin="0,0,0,5" Text="목표 게임 (변환 대상)"/>
+                            <ComboBox x:Name="ComboTargetGame" Style="{StaticResource PureDarkComboBoxStyle}" SelectedIndex="2">
+                                <ComboBoxItem Content="발로란트 (VALORANT)" Tag="valorant"/>
+                                <ComboBoxItem Content="오버워치 2 (Overwatch 2)" Tag="overwatch"/>
+                                <ComboBoxItem Content="CS2 / Apex 레전드" Tag="cs2"/>
+                                <ComboBoxItem Content="배틀그라운드 (PUBG)" Tag="pubg"/>
+                                <ComboBoxItem Content="레인보우 식스 시즈" Tag="r6"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 액션 버튼 및 결과 보드 -->
+                    <Border Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6" Padding="14,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0" Content="감도 변환 및 cm/360 계산" Style="{StaticResource BlueActionButtonStyle}"
+                                    Click="OnCalculateSensitivityClick"/>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontSize="12" Foreground="#FFA1A1AA" Text="변환 목표 감도: "/>
+                                    <TextBlock x:Name="TxtResultSens" FontSize="13.5" FontWeight="Bold" Foreground="#FFFFFFFF" Text="1.114"/>
+                                    <TextBlock FontSize="12" Foreground="#FFA1A1AA" Margin="14,0,0,0" Text="360° 회전 거리: "/>
+                                    <TextBlock x:Name="TxtResultCm" FontSize="13.5" FontWeight="Bold" Foreground="#FF38BDF8" Text="46.65 cm"/>
+                                </StackPanel>
+                                <TextBlock x:Name="TxtResultFormulaDesc" FontSize="11" Foreground="#FF10B981" Margin="0,3,0,0"
+                                           Text="발로란트 -> CS2 / Apex 레전드 변환 완료 (동일 360° 물리 회전 거리)"/>
+                            </StackPanel>
+
+                            <Button Grid.Column="2" Style="{StaticResource DarkSubActionButtonStyle}" Click="OnCopyResultClick">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{DynamicResource IconActionCopy}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="결과 복사" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

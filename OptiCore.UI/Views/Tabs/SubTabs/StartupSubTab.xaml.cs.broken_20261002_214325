@@ -1,0 +1,259 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using OptiCore.Models.DTOs;
+
+namespace OptiCore.UI.Views.Tabs.SubTabs;
+
+/// <summary>
+/// 🗂 시작 프로그램 관리 서브탭.
+/// </summary>
+/// <remarks>
+/// [개편] 전환 버튼을 삭제하고, 각 행 좌측에 슬라이딩 토글 스위치를 배치.
+/// 초기 로딩 시 토글 이벤트 오발동을 _suppressToggle 플래그로 차단.
+/// </remarks>
+public partial class StartupSubTab : UserControl
+{
+    private MainWindow? _mainWindow;
+    private readonly ObservableCollection<StartupRow> _rows = new();
+    private bool _suppressToggle;
+
+    public StartupSubTab()
+    {
+        InitializeComponent();
+        StartupList.ItemsSource = _rows;
+
+        Loaded += OnLoadedAsync;
+        Unloaded += (_, _) => _mainWindow = null;
+    }
+
+    private async void OnLoadedAsync(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (Window.GetWindow(this) is MainWindow mw) _mainWindow = mw;
+            await ScanAsync();
+        }
+        catch (Exception ex)
+        {
+            LogException("OnLoadedAsync", ex);
+        }
+    }
+
+    private static void LogException(string context, Exception ex)
+    {
+        try
+        {
+            OptiCore.Services.Logging.LogService.Instance.Write(
+                "[시작프로그램] " + context + " 예외: " + ex.GetType().Name + " — " + ex.Message);
+        }
+        catch { /* 무시 */ }
+    }
+
+    // =================================================================
+    // 행 데이터 (INotifyPropertyChanged 래퍼)
+    // =================================================================
+    public sealed class StartupRow : INotifyPropertyChanged
+    {
+        private bool _enabled;
+
+        public string Source { get; init; } = string.Empty;
+        public string Name { get; init; } = string.Empty;
+        public string Command { get; init; } = string.Empty;
+        public string KeyPath { get; init; } = string.Empty;
+
+        public bool Enabled
+        {
+            get => _enabled;
+            set
+            {
+                if (_enabled == value) return;
+                _enabled = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Enabled)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StatusLabel)));
+            }
+        }
+
+        public string StatusLabel => _enabled ? "사용" : "사용 안 함";
+
+        public string DisplayText
+        {
+            get
+            {
+                string cmd = Command ?? string.Empty;
+                if (cmd.Length > 70) cmd = cmd.Substring(0, 70);
+                return "[" + Source + "] " + Name + "  —  " + cmd;
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
+
+    // =================================================================
+    // 스캔
+    // =================================================================
+    private async void OnScanClick(object sender, RoutedEventArgs e) => await ScanAsync();
+
+    private async System.Threading.Tasks.Task ScanAsync()
+    {
+        if (_mainWindow is null) return;
+        try
+        {
+            var items = await _mainWindow.StartupService.ListAsync();
+
+            _suppressToggle = true;
+            try
+            {
+                _rows.Clear();
+                foreach (var it in items)
+                {
+                    _rows.Add(new StartupRow
+                    {
+                        Source = it.Source,
+                        Name = it.Name,
+                        Command = it.Command,
+                        KeyPath = it.KeyPath,
+                        Enabled = it.Enabled,
+                    });
+                }
+            }
+            finally
+            {
+                _suppressToggle = false;
+            }
+        }
+
+            UpdateStartupButtonStates();
+        catch (Exception ex)
+        {
+            LogException("ScanAsync", ex);
+        }
+    }
+
+    // =================================================================
+    // 토글 스위치 이벤트
+    // =================================================================
+    private async void OnRowToggleChanged(object sender, RoutedEventArgs e)
+    {
+        if (_suppressToggle) return;
+        if (_mainWindow is null) return;
+        if (sender is not ToggleButton tb) return;
+        if (tb.DataContext is not StartupRow row) return;
+
+        try
+        {
+            var dto = new StartupItem
+            {
+                Source = row.Source,
+                Name = row.Name,
+                Command = row.Command,
+                KeyPath = row.KeyPath,
+                Enabled = row.Enabled,
+            };
+
+            // ToggleAsync 시그니처: (item, enable) — enable은 "사용" 여부
+            var (ok, msg) = await _mainWindow.StartupService.ToggleAsync(dto, enable: row.Enabled);
+
+            if (!ok)
+            {
+                // 실패 시 토글 상태 원복
+                _suppressToggle = true;
+                row.Enabled = !row.Enabled;
+                _suppressToggle = false;
+
+                MessageBox.Show(Window.GetWindow(this), msg, "실패",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            else
+            {
+                _mainWindow.AddHistoryEntry("시작프로그램 " + (row.Enabled ? "사용" : "사용 안 함") + ": " + row.Name);
+            }
+        }
+        catch (Exception ex)
+        {
+            LogException("OnRowToggleChanged", ex);
+        }
+    }
+
+    // =================================================================
+    // 삭제 / 위치 열기
+    // =================================================================
+    private async void OnDeleteClick(object sender, RoutedEventArgs e)
+    {
+        if (_mainWindow is null) return;
+        try
+        {
+            if (StartupList.SelectedItem is not StartupRow row)
+            {
+                MessageBox.Show(Window.GetWindow(this), "삭제할 항목을 목록에서 선택하세요.",
+                    "안내", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var confirm = MessageBox.Show(Window.GetWindow(this),
+                "'" + row.Name + "' 항목을 삭제하시겠습니까?",
+                "확인", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+
+            var dto = new StartupItem
+            {
+                Source = row.Source,
+                Name = row.Name,
+                Command = row.Command,
+                KeyPath = row.KeyPath,
+                Enabled = row.Enabled,
+            };
+
+            var (ok, msg) = await _mainWindow.StartupService.DeleteAsync(dto);
+            if (ok)
+            {
+                _mainWindow.AddHistoryEntry("시작프로그램 삭제: " + row.Name);
+                await ScanAsync();
+            }
+            else
+            {
+                MessageBox.Show(Window.GetWindow(this), msg, "실패",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception ex) { LogException("OnDeleteClick", ex); }
+    }
+
+    private void OnOpenLocationClick(object sender, RoutedEventArgs e)
+    {
+        if (_mainWindow is null) return;
+        try
+        {
+            if (StartupList.SelectedItem is not StartupRow row) return;
+            var (ok, msg) = _mainWindow.StartupService.OpenInExplorer(row.Command);
+            if (!ok)
+            {
+                MessageBox.Show(Window.GetWindow(this), msg, "안내",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex) { LogException("OnOpenLocationClick", ex); }
+    }
+
+    // =================================================================
+    // 시작프로그램 선택 상태 → 버튼 IsEnabled 동기화
+    // =================================================================
+    private void OnStartupSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateStartupButtonStates();
+    }
+
+    /// <summary>선택된 항목이 있을 때만 [삭제] / [파일 위치 열기] 버튼을 활성화한다.</summary>
+    private void UpdateStartupButtonStates()
+    {
+        try
+        {
+            bool hasSelection = StartupList.SelectedIndex >= 0;
+            DeleteStartupBtn.IsEnabled = hasSelection;
+            OpenLocationBtn.IsEnabled = hasSelection;
+        }
+        catch { /* 무시 */ }
+    }
+}

@@ -1,0 +1,106 @@
+<UserControl x:Class="OptiCore.UI.Views.Tabs.DiagnosticsToolsTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="8">
+
+        <!-- [v3.6.0 제거] 시스템 도구 바로가기 GroupBox 절제 완료 -->
+
+            <!-- [v3.4.0 Phase 4-C] 마우스 커서 락 -->
+            <GroupBox Margin="0,0,0,12">
+                <GroupBox.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconCursorLock}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0" SnapsToDevicePixels="True" />
+                        <TextBlock Text="마우스 커서 락 (듀얼 모니터 이탈 방지)" VerticalAlignment="Center" />
+                    </StackPanel>
+                </GroupBox.Header>
+                <StackPanel Margin="6">
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Opacity="0.85"
+                               Text="듀얼 모니터 환경에서 마우스 커서가 지정된 영역을 벗어나지 않도록 고정합니다." />
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,6">
+                        <RadioButton x:Name="RadioCursorLockPrimary" Content="주 모니터 영역 고정" IsChecked="True" GroupName="CursorLockModeGroup" Margin="0,0,16,0" />
+                        <RadioButton x:Name="RadioCursorLockActiveWindow" Content="현재 활성 창 영역 고정" GroupName="CursorLockModeGroup" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <Button x:Name="BtnCursorLockToggle" Padding="14,8" Click="OnCursorLockToggleClick">
+                            <StackPanel Orientation="Horizontal">
+                                <Path x:Name="CursorLockBtnIconPath" Data="{StaticResource IconCursorLock}" Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBlock x:Name="CursorLockBtnLabel" Text="마우스 커서 가두기" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock x:Name="TxtCursorLockStatus" VerticalAlignment="Center" Margin="12,0,0,0"
+                                   Foreground="{DynamicResource SubtextBrush}"
+                                   Text="커서 잠금 해제됨" />
+                    </StackPanel>
+                    <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" FontSize="11" Opacity="0.75"
+                               Text="5분 미입력 시 자동 해제되며, 창 전환(Alt+Tab)이나 앱 종료 시 안전하게 즉시 풀립니다." />
+                </StackPanel>
+            </GroupBox>
+
+            <!-- [v3.4.0 Phase 4-C] 감도 변환기 -->
+            <GroupBox Margin="0,0,0,12">
+                <GroupBox.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconSensitivity}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0" SnapsToDevicePixels="True" />
+                        <TextBlock Text="인게임 마우스 감도 &amp; eDPI 변환기" VerticalAlignment="Center" />
+                    </StackPanel>
+                </GroupBox.Header>
+                <StackPanel Margin="6">
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Opacity="0.85"
+                               Text="게임별 Yaw 차이를 반영하여 감도를 정확하게 변환합니다. 6대 FPS 프리셋 지원." />
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="원본 게임:" VerticalAlignment="Center" Margin="0,0,8,6" />
+                        <ComboBox Grid.Row="0" Grid.Column="1" x:Name="CmbSrcGame" Margin="0,0,0,6" SelectionChanged="OnSensitivityInputChanged" />
+                        <TextBlock Grid.Row="0" Grid.Column="3" Text="타깃 게임:" VerticalAlignment="Center" Margin="0,0,8,6" />
+                        <ComboBox Grid.Row="0" Grid.Column="4" x:Name="CmbTgtGame" Margin="0,0,0,6" SelectionChanged="OnSensitivityInputChanged" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="원본 DPI:" VerticalAlignment="Center" Margin="0,0,8,6" />
+                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="TxtSrcDpi" Text="800" Margin="0,0,0,6" TextChanged="OnSensitivityInputChanged" />
+                        <TextBlock Grid.Row="1" Grid.Column="3" Text="타깃 DPI:" VerticalAlignment="Center" Margin="0,0,8,6" />
+                        <TextBox Grid.Row="1" Grid.Column="4" x:Name="TxtTgtDpi" Text="800" Margin="0,0,0,6" TextChanged="OnSensitivityInputChanged" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="원본 감도:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="TxtSrcSens" Text="0.35" TextChanged="OnSensitivityInputChanged" />
+                    </Grid>
+                    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,8,0,6">
+                        <StackPanel>
+                            <TextBlock x:Name="TxtConvertedSens" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,4" Text="타깃 변환 감도: -" />
+                            <TextBlock x:Name="TxtSensMetrics" Foreground="{DynamicResource SubtextBrush}" Margin="0,0,0,4" Text="360° 회전 거리: - cm | 원본 eDPI: -" />
+                            <TextBlock x:Name="TxtAimStyle" Foreground="{DynamicResource TextBrush}" Text="에임 성향: -" />
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <Button x:Name="BtnCopySens" Padding="12,6" Click="OnCopySensClick" Content="변환 감도 복사" />
+                        <TextBlock x:Name="TxtSensCopyFeedback" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="{DynamicResource SubtextBrush}" Opacity="0" />
+                    </StackPanel>
+                </StackPanel>
+            </GroupBox>
+
+        <!-- [v3.6.0 제거] GPU 정보 (조회 전용) GroupBox 절제 완료 -->
+
+        <!-- [v3.6.0 제거] DirectX GPU 바인딩 &amp; HAGS 진단 GroupBox 절제 완료 -->
+
+        <!-- [v3.6.0 제거] 하드웨어 사양 &amp; 게임 호환성 진단 GroupBox 절제 완료 -->
+
+
+        <!-- [v3.6.0 제거] 시스템 튜닝 (관리자 권한 필요) GroupBox 절제 완료 -->
+
+        <!-- [v3.6.0 제거] 네트워크 &amp; 복구 GroupBox 절제 완료 -->
+
+        <!-- [v3.6.0 제거] 시스템 무결성 검사 GroupBox 절제 완료 -->
+
+        <!-- [v3.6.0 제거] 기본값 복원 GroupBox 절제 완료 -->
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,9 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        [미사용 슬롯 — v3.0.0 테마 파이프라인 개편 이후]
+        App.xaml이 이제 테마 슬롯으로 "Themes/PurpleTheme.xaml"을 직접 참조한다.
+        이 파일은 삭제 대신 남겨두되, MergedDictionaries에는 병합되지 않는다.
+        (WPF 디자이너가 리소스 참조를 해석할 때 필요한 경우가 있어 남겨둠)
+    -->
+</ResourceDictionary>

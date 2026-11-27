@@ -1,0 +1,441 @@
+<Window x:Class="OptiCore.UI.Views.Rebuild.Modals.AddGameProfileModalWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="게임 프로필 직접 추가"
+        Width="600" Height="520"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        ShowInTaskbar="False"
+        Background="Transparent"
+        Foreground="#FFFFFFFF">
+
+    <Window.Resources>
+        <!-- 8px 다크 슬림 ScrollBar Thumb 스타일 -->
+        <Style x:Key="DarkSlimScrollBarThumb" TargetType="{x:Type Thumb}">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border x:Name="ThumbBorder" Background="#FF2E2E33" CornerRadius="4"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF3F3F46"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF52525B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid Background="Transparent" SnapsToDevicePixels="True">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource DarkSlimScrollBarThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 다크 TextBox 스타일 -->
+        <Style x:Key="DarkTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                            <ScrollViewer x:Name="PART_ContentHost" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF3F3F46"/>
+                            </Trigger>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF2563EB"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 다크 ComboBox 스타일 -->
+        <ControlTemplate x:Key="DarkComboToggleTemplate" TargetType="ToggleButton">
+            <Border x:Name="ToggleBorder" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="26"/>
+                    </Grid.ColumnDefinitions>
+                    <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 0 0 L 4 4 L 8 0 Z" Fill="#FFA1A1AA"/>
+                </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="ToggleBorder" Property="BorderBrush" Value="#FF2563EB"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <Style x:Key="DarkComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Template="{StaticResource DarkComboToggleTemplate}" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+                            <ContentPresenter IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}"
+                                              Margin="10,0,26,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                            <Popup Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                                <Grid MinWidth="{TemplateBinding ActualWidth}" MaxHeight="180" SnapsToDevicePixels="True">
+                                    <Border Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="4" Margin="0,3,0,0">
+                                        <ScrollViewer SnapsToDevicePixels="True">
+                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="#FF18181B"/>
+            <Setter Property="Foreground" Value="#FFD4D4D8"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#FF222226"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#FF1E293B"/>
+                                <Setter Property="Foreground" Value="#FF60A5FA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 프로세스 ListBoxItem 스타일 -->
+        <Style x:Key="ProcessListBoxItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="2,0,0,0"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Margin" Value="0,1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ItemBd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#FF1E1E24"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#FF1E293B"/>
+                                <Setter TargetName="ItemBd" Property="BorderBrush" Value="#FF2563EB"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- [X] 닫기 버튼: 28x28, 선 두께 2.2px 라운드 벡터 패스, 정중앙 정렬, 호버 시 로즈 레드(#E11D48) -->
+        <!-- [X] 닫기 버튼: 28x28 박스 내부 상하좌우 9px 완전 대칭 정중앙 정렬 -->
+        <Style x:Key="ModalVectorCloseButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Width="28" Height="28" Background="{TemplateBinding Background}" CornerRadius="5">
+                            <Path x:Name="CrossPath" Data="M 0 0 L 10 10 M 10 0 L 0 10"
+                                  Width="10" Height="10" Stretch="Uniform"
+                                  Stroke="#FF71717A" StrokeThickness="2.2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFE11D48"/>
+                                <Setter TargetName="CrossPath" Property="Stroke" Value="#FFFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFBE123C"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 투명 텍스트 하이퍼링크 스타일 (새로고침 호버 시 흰색 Aero 사각 박스 완전 제거) -->
+        <Style x:Key="HyperlinkTextButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#FF38BDF8"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="2,1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#FF7DD3FC"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Foreground" Value="#FF2563EB"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF27272A"/>
+            <Setter Property="BorderBrush" Value="#FF3F3F46"/>
+            <Setter Property="Foreground" Value="#FFA1A1AA"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF3F3F46"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryModalButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF2563EB"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF1D4ED8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <!-- 외곽 카드 컨테이너 (#18181B / #2E2E33, Radius 8, Padding 20) -->
+    <Border Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="8" Padding="20">
+        <Grid>
+            <Grid.RowDefinitions>
+                <!-- 섹션 1: 상단 헤더 라인 (창 이동 금지) -->
+                <RowDefinition Height="Auto"/>
+                <!-- 섹션 2: 현재 실행 중인 프로세스 퀵 셀렉트 영역 (Height 170) -->
+                <RowDefinition Height="Auto"/>
+                <!-- 섹션 3: 하단 상세 입력 폼 영역 -->
+                <RowDefinition Height="*"/>
+                <!-- 섹션 4: 최하단 액션 버튼 바 -->
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- ========================================================================= -->
+            <!-- [섹션 1] 상단 헤더 라인 (중앙 고정: DragMove 이벤트 배제)                 -->
+            <!-- ========================================================================= -->
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="게임 프로필 직접 추가" FontSize="16" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                    <TextBlock Text="실행 중인 게임을 선택하거나 직접 실행 파일을 지정하세요." FontSize="11" Foreground="#FFA1A1AA" Margin="0,3,0,0"/>
+                </StackPanel>
+
+                <!-- 우측 상단 닫기 [X] 버튼 (2.2px 두께 벡터 패스 적용) -->
+                <Button Grid.Column="1" Style="{StaticResource ModalVectorCloseButtonStyle}"
+                        Click="OnCloseClick" VerticalAlignment="Top"/>
+            </Grid>
+
+            <!-- ========================================================================= -->
+            <!-- [섹션 2] 현재 실행 중인 프로세스 퀵 셀렉트 영역                         -->
+            <!-- ========================================================================= -->
+            <Grid Grid.Row="1" Margin="0,14,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- 컨트롤 바: 라벨 + 투명 하이퍼링크 새로고침 버튼 -->
+                <Grid Grid.Row="0" Margin="0,0,0,6">
+                    <TextBlock Text="실행 중인 프로세스 목록" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                    <Button HorizontalAlignment="Right" Style="{StaticResource HyperlinkTextButtonStyle}"
+                            Click="OnRefreshProcessesClick">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Path Data="{DynamicResource IconActionRefresh}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+        <TextBlock Text="목록 새로고침" VerticalAlignment="Center"/>
+    </StackPanel>
+</Button>
+                </Grid>
+
+                <!-- 프로세스 뷰포트 (Height="170" 고정) -->
+                <Border Grid.Row="1" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6" Height="170">
+                    <ListBox x:Name="ProcessListBox"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             VirtualizingStackPanel.IsVirtualizing="True"
+                             VirtualizingStackPanel.VirtualizationMode="Recycling"
+                             ItemContainerStyle="{StaticResource ProcessListBoxItemStyle}"
+                             SelectionChanged="OnProcessSelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="4,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- 16x16 실행 파일 아이콘 슬롯 -->
+                                    <Border Grid.Column="0" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center"
+                                            Background="#FF27272A" CornerRadius="3">
+                                        <TextBlock Text="EXE" FontSize="8" FontWeight="Bold" Foreground="#FFA1A1AA"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+
+                                    <!-- 중앙: 프로세스 실행 파일명 및 창 제목 -->
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ProcessName}" FontSize="12" FontWeight="Bold" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding WindowTitle}" FontSize="11" Foreground="#FFA1A1AA" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                    </StackPanel>
+
+                                    <!-- 우측: PID 텍스트 -->
+                                    <TextBlock Grid.Column="2" Text="{Binding PidText}" FontSize="11" Foreground="#FF71717A"
+                                               VerticalAlignment="Center" Margin="10,0,6,0"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+            </Grid>
+
+            <!-- ========================================================================= -->
+            <!-- [섹션 3] 하단 상세 입력 폼 영역                                          -->
+            <!-- ========================================================================= -->
+            <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                <!-- 런처 플랫폼 선택 드롭다운 -->
+                <TextBlock Text="런처 플랫폼" FontSize="11" Foreground="#FFA1A1AA" Margin="0,0,0,4"/>
+                <ComboBox x:Name="ComboLauncherPlatform" Height="32" Style="{StaticResource DarkComboBoxStyle}" SelectedIndex="0">
+                    <ComboBoxItem Content="Direct (단독 실행)"/>
+                    <ComboBoxItem Content="Steam"/>
+                    <ComboBoxItem Content="Riot Games"/>
+                    <ComboBoxItem Content="Battle.net"/>
+                    <ComboBoxItem Content="Epic Games"/>
+                </ComboBox>
+
+                <!-- 게임 표시 이름 입력 필드 -->
+                <TextBlock Text="게임 표시 이름" FontSize="11" Foreground="#FFA1A1AA" Margin="0,8,0,4"/>
+                <TextBox x:Name="TxtGameName" Height="32" Style="{StaticResource DarkTextBoxStyle}"/>
+
+                <!-- 실행 파일 경로 입력 필드 및 [찾아보기] 서브 버튼 -->
+                <TextBlock Text="실행 파일 경로 (.exe)" FontSize="11" Foreground="#FFA1A1AA" Margin="0,8,0,4"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="70"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" x:Name="TxtExePath" Height="32" Style="{StaticResource DarkTextBoxStyle}"/>
+                    <Button Grid.Column="2" Content="찾아보기" Height="32" Style="{StaticResource SecondaryButtonStyle}"
+                            Click="OnBrowseFileClick"/>
+                </Grid>
+            </StackPanel>
+
+            <!-- ========================================================================= -->
+            <!-- [섹션 4] 최하단 액션 버튼 바                                              -->
+            <!-- ========================================================================= -->
+            <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button Content="취소" MinWidth="80" Height="32" Style="{StaticResource SecondaryButtonStyle}"
+                        Click="OnCloseClick" Margin="0,0,8,0"/>
+                <Button Content="프로필 등록" MinWidth="100" Height="32" Style="{StaticResource PrimaryModalButtonStyle}"
+                        Click="OnRegisterClick"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,16 @@
+<UserControl x:Class="OptiCore.UI.Views.Controls.SparklineChart"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             MinHeight="20" MinWidth="40">
+    <Canvas x:Name="RootCanvas" ClipToBounds="True" Background="Transparent">
+        <Polygon x:Name="FillPolygon"
+                 Fill="{Binding FillBrush, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                 Opacity="0.25"
+                 Points="0,0" />
+        <Polyline x:Name="LinePolyline"
+                  Stroke="{Binding LineBrush, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                  StrokeThickness="1.5"
+                  StrokeLineJoin="Round"
+                  Points="0,0" />
+    </Canvas>
+</UserControl>

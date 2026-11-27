@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.17763.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>OptiCore</AssemblyName>
+    <RootNamespace>OptiCore.UI</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Resources\OptiCore_icon_v2.ico</ApplicationIcon>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Version>3.6.0</Version>
+    <AssemblyTitle>OptiCore</AssemblyTitle>
+    <Company>JeulGemI</Company>
+    <Product>OptiCore - Smart Windows Optimization</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OptiCore.Models\OptiCore.Models.csproj" />
+    <ProjectReference Include="..\OptiCore.Core\OptiCore.Core.csproj" />
+    <ProjectReference Include="..\OptiCore.Services\OptiCore.Services.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- FluentWindow, ContentDialog, Mica 등 차기 버전 대비 기반 확보 -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\OptiCore_icon_v2.ico" />
+    <Resource Include="Resources\OptiCore_sidebar_256.png" />
+    <Resource Include="Resources\icon.ico" Condition="Exists('Resources\icon.ico')" />
+  </ItemGroup>
+
+
+  <ItemGroup>
+    <!-- WinForms의 implicit using이 WPF의 동일 타입(Application, MessageBox 등)과 충돌하는 것을 방지.
+         트레이 아이콘(NotifyIcon)을 쓰는 파일에서만 개별적으로 using System.Windows.Forms; 를 명시한다. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 휴지통 이동: Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile 사용 -->
+    <PackageReference Include="Microsoft.VisualBasic" Version="10.3.0" />
+  </ItemGroup>
+
+</Project>
+
+

@@ -1,0 +1,74 @@
+<UserControl x:Class="OptiCore.UI.Views.Tabs.SubTabs.StartupSubTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="StartupRowItemStyle" TargetType="{x:Type ListBoxItem}">
+            <Setter Property="Padding" Value="4,3" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                        <Border Background="{x:Null}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Margin="0,0,0,8" Opacity="0.85"
+                   Text="자동 실행 항목(레지스트리 Run 키 + 시작프로그램 폴더)을 관리합니다.&#10;좌측 토글 스위치로 사용/사용 안 함을 전환하세요." />
+
+        <ListBox x:Name="StartupList" SelectionChanged="OnStartupSelectionChanged"
+                 Grid.Row="1"
+                 ItemContainerStyle="{StaticResource StartupRowItemStyle}"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <ToggleButton Grid.Column="0"
+                                      Style="{StaticResource OptiCoreToggleSwitch}"
+                                      IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      Checked="OnRowToggleChanged"
+                                      Unchecked="OnRowToggleChanged"
+                                      Margin="0,0,12,0"
+                                      VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding StatusLabel}"
+                                   Width="80"
+                                   VerticalAlignment="Center"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource AccentTextBrush}"
+                                   Margin="0,0,10,0" />
+
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding DisplayText}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+            <Button Content="🔄 스캔" MinWidth="90" Height="30" Padding="10,4" Margin="0,0,6,0" Click="OnScanClick" />
+            <Button x:Name="DeleteStartupBtn" Content="선택 항목 삭제" MinWidth="120" Height="30" Padding="10,4" Margin="0,0,6,0" IsEnabled="False" Click="OnDeleteClick" />
+            <Button x:Name="OpenLocationBtn" Content="파일 위치 열기" MinWidth="120" Height="30" Padding="10,4" IsEnabled="False" Click="OnOpenLocationClick" />
+        </StackPanel>
+    </Grid>
+</UserControl>

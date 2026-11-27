@@ -1,0 +1,237 @@
+<UserControl x:Class="OptiCore.UI.Views.Tabs.ProcessPolicyTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="TransparentRowItemStyle" TargetType="{x:Type ListBoxItem}">
+            <Setter Property="Padding" Value="4,3" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                        <Border Background="{x:Null}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--
+            [v3.0.0] Tier 필터 토글 버튼 스타일
+            - Checked: 은은한 액센트 배경 + 불투명도 100% (눈 뜸 👁️)
+            - Unchecked: 어두운 배경 + 불투명도 50% (눈 감음 😑)
+        -->
+        <Style x:Key="TierFilterToggleStyle" TargetType="{x:Type ToggleButton}">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                        <Border x:Name="Bd" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Path x:Name="EyeOpen" Data="{StaticResource IconEyeOpen}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0" SnapsToDevicePixels="True" Visibility="Visible" />
+                                <Path x:Name="EyeClosed" Data="{StaticResource IconEyeClosed}" Fill="{DynamicResource SubtextBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0" SnapsToDevicePixels="True" Visibility="Collapsed" />
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PanelHoverBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="EyeOpen" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="EyeClosed" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DisabledBgBrush}" />
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
+                                <Setter TargetName="EyeOpen" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="EyeClosed" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" TextWrapping="Wrap" Margin="0,0,0,8" Opacity="0.85"
+                   Text="실행 중인 프로세스를 3단계 안전 등급으로 자동 분류합니다.&#10;프로세스를 우클릭하면 커스텀 태그를 지정할 수 있습니다." />
+
+        <!-- ===================================================== -->
+        <!-- 새로고침 + Tier 필터 토글 3종                          -->
+        <!-- ===================================================== -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button x:Name="RefreshBtn"
+                    MinWidth="105" Height="30" Padding="10,4" Margin="0,0,0,0"
+                    VerticalAlignment="Center"
+                    Click="OnRefreshClick" >
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconRefresh}" Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0" SnapsToDevicePixels="True" />
+                        <TextBlock Text="새로고침" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+            <Button x:Name="WorkingSetTrimBtn"
+                    MinWidth="145" Height="30" Padding="10,4" Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    ToolTip="백그라운드 프로세스의 물리 워킹셋을 안전하게 정리합니다 (30초 쿨다운)"
+                    Click="OnWorkingSetTrimClick">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconDeepClean}" Fill="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0" SnapsToDevicePixels="True" />
+                    <TextBlock x:Name="WorkingSetTrimBtnText" Text="워킹셋 트림" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <!-- Tier 필터 토글 그룹 -->
+            <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                <ToggleButton x:Name="ToggleTier0"
+                              Style="{StaticResource TierFilterToggleStyle}"
+                              IsChecked="True"
+                              Content="Tier 0 (보호)"
+                              ToolTip="체크 시 Tier 0 (절대 보호) 프로세스를 목록에 표시합니다."
+                              Checked="OnTierToggleChanged"
+                              Unchecked="OnTierToggleChanged" />
+                <ToggleButton x:Name="ToggleTier1"
+                              Style="{StaticResource TierFilterToggleStyle}"
+                              IsChecked="True"
+                              Content="Tier 1 (주의)"
+                              ToolTip="체크 시 Tier 1 (주의 대상) 프로세스를 목록에 표시합니다."
+                              Checked="OnTierToggleChanged"
+                              Unchecked="OnTierToggleChanged" />
+                <ToggleButton x:Name="ToggleTier2"
+                              Style="{StaticResource TierFilterToggleStyle}"
+                              IsChecked="True"
+                              Content="Tier 2 (권장)"
+                              ToolTip="체크 시 Tier 2 (최적화 권장) 프로세스를 목록에 표시합니다."
+                              Checked="OnTierToggleChanged"
+                              Unchecked="OnTierToggleChanged" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- ===================================================== -->
+        <!-- 프로세스 DataGrid (가상화)                             -->
+        <!-- ===================================================== -->
+        <DataGrid x:Name="ProcessGrid" Grid.Row="2"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeRows="False"
+                  IsReadOnly="True" HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal" SelectionMode="Single"
+                  EnableRowVirtualization="True" EnableColumnVirtualization="True"
+                  VirtualizingPanel.IsVirtualizing="True"
+                  VirtualizingPanel.VirtualizationMode="Recycling"
+                  RowHeight="28">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="등급" Binding="{Binding TierLabel}" Width="180" />
+                <DataGridTextColumn Header="프로세스" Binding="{Binding Name}" Width="220" />
+                <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="70" />
+                <DataGridTextColumn Header="메모리(MB)" Binding="{Binding MemoryMb, StringFormat=F1}" Width="100">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsHighMemory}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                    <Setter Property="FontWeight" Value="Bold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="태그" Binding="{Binding TagLabel}" Width="*" />
+            </DataGrid.Columns>
+            <DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="항상 정리" Click="OnTagAlwaysClean" >
+                        <MenuItem.Icon>
+                            <Path Data="{StaticResource IconDeepClean}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" SnapsToDevicePixels="True" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="게임 중 동결" Click="OnTagFreezeDuringGame" >
+                        <MenuItem.Icon>
+                            <Path Data="{StaticResource IconShield}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" SnapsToDevicePixels="True" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="절대 건드리지 않음" Click="OnTagNeverTouch" >
+                        <MenuItem.Icon>
+                            <Path Data="{StaticResource IconWindowClose}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" SnapsToDevicePixels="True" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="태그 해제" Click="OnClearTag" />
+                </ContextMenu>
+            </DataGrid.ContextMenu>
+        </DataGrid>
+
+        <!-- 범례 -->
+        <TextBlock Grid.Row="3" Margin="0,6,0,0" Opacity="0.7"
+                   Text="🔒 Tier 0 절대 보호(잠금)  ·  ⚠ Tier 1 주의 대상  ·  🧹 Tier 2 최적화 권장" />
+
+        <!-- ===================================================== -->
+        <!-- 화이트리스트 (기존 유지)                               -->
+        <!-- ===================================================== -->
+        <GroupBox Grid.Row="4" Margin="0,12,0,0">
+            <GroupBox.Header>
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="{StaticResource IconShield}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0" SnapsToDevicePixels="True" />
+                    <TextBlock Text="화이트리스트(예외 목록)" VerticalAlignment="Center" />
+                </StackPanel>
+            </GroupBox.Header>
+            <Grid Margin="6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" TextWrapping="Wrap" Margin="0,0,0,6" Opacity="0.8"
+                           Text="여기에 등록한 프로세스는 딥 클린 4단계 / 게임 엔진의 백그라운드 동결 대상에서 항상 제외됩니다." />
+
+                <ListBox x:Name="ExcludeList" Grid.Row="1"
+                         Height="120"
+                         ItemContainerStyle="{StaticResource TransparentRowItemStyle}"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0"
+                                          IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,10,0" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Name}"
+                                           VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                    <TextBox x:Name="ExcludeInput" Width="220" Padding="6,4" Margin="0,0,6,0"
+                             ToolTip="직접 입력하거나 비워두고 [추가]를 눌러 창 선택기 사용" />
+                    <Button Content="추가" MinWidth="90" Height="30" Padding="10,4" Margin="0,0,6,0" Click="OnAddExcludeClick" />
+                    <Button x:Name="RemoveExcludeBtn" Content="선택 항목 삭제" MinWidth="120" Height="30" Padding="10,4" IsEnabled="False" Click="OnRemoveExcludeClick" />
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+    </Grid>
+</UserControl>

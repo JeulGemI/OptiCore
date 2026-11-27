@@ -1,0 +1,318 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using OptiCore.Models.Constants;
+using OptiCore.Models.Enums;
+using OptiCore.Services.Themes;
+
+namespace OptiCore.UI.Views.Tabs;
+    /// <summary>
+    /// 라벨에서 이모지/기호를 완전히 제거한다.
+    /// Ellipse 배지가 시각 표현을 담당하므로 텍스트는 순수 문자만 남긴다.
+    /// </summary>
+    /// <remarks>
+    /// [긴급 픽스] 이전 구현의 <c>'\uXXXX'</c> 유니코드 이스케이프 리터럴이
+    /// 저장 과정에서 손상되어 CS1012 컴파일 오류를 일으켰다.
+    /// 이제 UnicodeCategory 열거형 기반으로 안전하게 필터링한다.
+    /// </remarks>
+    private static string NormalizeThemeLabel(string raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return string.Empty;
+        var sb = new System.Text.StringBuilder(raw.Length);
+        foreach (var ch in raw)
+        {
+            // 서로게이트 페어(이모지) 제외
+            if (char.IsSurrogate(ch)) continue;
+
+            // 유니코드 카테고리로 기호/이모지 필터
+            var cat = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch);
+            switch (cat)
+            {
+                case System.Globalization.UnicodeCategory.OtherSymbol:
+                case System.Globalization.UnicodeCategory.MathSymbol:
+                case System.Globalization.UnicodeCategory.ModifierSymbol:
+                case System.Globalization.UnicodeCategory.CurrencySymbol:
+                case System.Globalization.UnicodeCategory.OtherNotAssigned:
+                    continue;
+            }
+            sb.Append(ch);
+        }
+        return sb.ToString().Trim();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is not MainWindow mw) return;
+        _mainWindow = mw;
+
+        _suppressEvents = true;
+        try
+        {
+            // 테마 ComboBox — ThemeComboItem 래퍼로 채움
+            ThemeCombo.Items.Clear();
+            int themeIdx = 0;
+            int i = 0;
+            foreach (var theme in mw.ThemeService.Themes)
+            {
+                var item = new ThemeComboItem
+                {
+                    Key = theme.Key,
+                    Label = NormalizeThemeLabel(theme.Label),
+                    PreviewBrush = ParseHexBrush(theme.Colors, "accent"),
+                    PreviewBorderBrush = ParseHexBrush(theme.Colors, "border_strong"),
+                };
+                ThemeCombo.Items.Add(item);
+                if (theme.Key == mw.ThemeService.CurrentKey) themeIdx = i;
+                i++;
+            }
+            ThemeCombo.SelectedIndex = themeIdx;
+
+            // 닫기 동작
+            CloseActionCombo.Items.Clear();
+            int closeIdx = 0;
+            for (int j = 0; j < CloseActionHelpers.All.Count; j++)
+            {
+                var action = CloseActionHelpers.All[j];
+                CloseActionCombo.Items.Add(CloseActionHelpers.Label(action));
+                if (action == mw.Settings.CloseButtonAction) closeIdx = j;
+            }
+            CloseActionCombo.SelectedIndex = closeIdx;
+            RefreshCloseActionStatus();
+
+            // 자동 플러시
+            AutoFlushCheck.IsChecked = mw.Settings.DeepClean.StandbyAutoFlushEnabled;
+            AutoFlushThresholdBox.Text = mw.Settings.DeepClean.StandbyAutoFlushRamThresholdPct.ToString();
+
+            // 글로벌 단축키
+            var hk = mw.Settings.GlobalHotkey;
+            HotkeyEnabledCheck.IsChecked = hk.Enabled;
+            HotkeyCtrlCheck.IsChecked = hk.Modifiers.Contains("ctrl");
+            HotkeyAltCheck.IsChecked = hk.Modifiers.Contains("alt");
+            HotkeyShiftCheck.IsChecked = hk.Modifiers.Contains("shift");
+            HotkeyWinCheck.IsChecked = hk.Modifiers.Contains("win");
+            HotkeyKeyBox.Text = string.IsNullOrEmpty(hk.Key) ? "O" : hk.Key.Substring(0, 1).ToUpperInvariant();
+            HotkeyActionCombo.SelectedIndex = hk.Action == "deep_clean" ? 1 : 0;
+
+            // 프로그램 정보
+            AppVersionText.Text = GlobalConstants.AppName + " v" + GlobalConstants.AppVersion;
+            AutoCheckUpdateCheck.IsChecked = mw.Settings.AutoCheckUpdate;
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                OptiCore.Services.Logging.LogService.Instance.Write("[설정탭] OnLoaded 예외: " + ex.Message);
+            }
+            catch { /* 무시 */ }
+        }
+        finally
+        {
+            _suppressEvents = false;
+        }
+    }
+
+    /// <summary>Colors 딕셔너리의 HEX 문자열을 SolidColorBrush로 변환한다.</summary>
+    private static Brush ParseHexBrush(IReadOnlyDictionary<string, string> colors, string key)
+    {
+        try
+        {
+            if (colors.TryGetValue(key, out var hex) && !string.IsNullOrWhiteSpace(hex))
+            {
+                var converter = new BrushConverter();
+                var brush = (Brush?)converter.ConvertFromString(hex);
+                if (brush is not null)
+                {
+                    brush.Freeze();
+                    return brush;
+                }
+            }
+        }
+        catch { /* 무시 */ }
+        return Brushes.Transparent;
+    }
+
+    // =================================================================
+    // 테마
+    // =================================================================
+    private void OnThemeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressEvents || _mainWindow is null) return;
+        if (ThemeCombo.SelectedItem is not ThemeComboItem item) return;
+
+        try { _mainWindow.ApplyTheme(item.Key); }
+        catch (Exception ex)
+        {
+            try { OptiCore.Services.Logging.LogService.Instance.Write("[테마] 적용 예외: " + ex.Message); }
+            catch { /* 무시 */ }
+        }
+    }
+
+    // =================================================================
+    // 닫기 동작
+    // =================================================================
+    private void OnCloseActionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressEvents || _mainWindow is null) return;
+        int idx = CloseActionCombo.SelectedIndex;
+        if (idx < 0 || idx >= CloseActionHelpers.All.Count) return;
+
+        var action = CloseActionHelpers.All[idx];
+        _mainWindow.Settings.CloseButtonAction = action;
+        _mainWindow.SaveSettings();
+        RefreshCloseActionStatus();
+    }
+
+    private void RefreshCloseActionStatus()
+    {
+        if (_mainWindow is null) return;
+        var action = _mainWindow.Settings.CloseButtonAction;
+        if (action == CloseAction.MinimizeTray && !_mainWindow.IsTrayAvailable)
+        {
+            CloseActionStatus.Text = "⚠️ 이 시스템에서는 트레이를 사용할 수 없어, X를 눌러도 작업 표시줄 최소화로 대체 동작합니다.";
+        }
+        else if (action == CloseAction.Exit)
+        {
+            CloseActionStatus.Text = "ℹ️ X를 누르면 프로그램이 종료됩니다. 게임 엔진이 동작 중이면 적용된 설정을 원복한 뒤 종료합니다.";
+        }
+        else
+        {
+            CloseActionStatus.Text = "ℹ️ 트레이 아이콘 우클릭 → [완전 종료]로는 언제든 완전히 끌 수 있습니다.";
+        }
+    }
+
+    // =================================================================
+    // 자동 플러시
+    // =================================================================
+    private void OnAutoFlushSettingChanged(object sender, RoutedEventArgs e)
+    {
+        if (_suppressEvents || _mainWindow is null) return;
+        bool enabled = AutoFlushCheck.IsChecked == true;
+        _mainWindow.SetAutoFlushEnabled(enabled);
+    }
+
+    private void OnSaveAutoFlushClick(object sender, RoutedEventArgs e)
+    {
+        if (_mainWindow is null) return;
+        if (!int.TryParse(AutoFlushThresholdBox.Text, out int threshold)) threshold = 85;
+        if (threshold < 50) threshold = 50;
+        if (threshold > 99) threshold = 99;
+        AutoFlushThresholdBox.Text = threshold.ToString();
+
+        _mainWindow.SetAutoFlushThreshold(threshold);
+        MessageBox.Show(Window.GetWindow(this), "자동 플러시 임계치를 " + threshold + "%로 저장했습니다.",
+            "저장 완료", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // =================================================================
+    // 글로벌 단축키
+    // =================================================================
+    private void OnSaveHotkeyClick(object sender, RoutedEventArgs e)
+    {
+        if (_mainWindow is null) return;
+
+        var modifiers = new List<string>();
+        if (HotkeyCtrlCheck.IsChecked == true) modifiers.Add("ctrl");
+        if (HotkeyAltCheck.IsChecked == true) modifiers.Add("alt");
+        if (HotkeyShiftCheck.IsChecked == true) modifiers.Add("shift");
+        if (HotkeyWinCheck.IsChecked == true) modifiers.Add("win");
+
+        string key = string.IsNullOrWhiteSpace(HotkeyKeyBox.Text) ? "O" : HotkeyKeyBox.Text.Trim().ToUpperInvariant();
+        if (key.Length > 1) key = key.Substring(0, 1);
+        string action = HotkeyActionCombo.SelectedIndex == 1 ? "deep_clean" : "toggle_osd";
+
+        _mainWindow.Settings.GlobalHotkey.Enabled = HotkeyEnabledCheck.IsChecked == true;
+        _mainWindow.Settings.GlobalHotkey.Modifiers = modifiers;
+        _mainWindow.Settings.GlobalHotkey.Key = key;
+        _mainWindow.Settings.GlobalHotkey.Action = action;
+        _mainWindow.SaveSettings();
+        _mainWindow.ReapplyGlobalHotkey();
+
+        MessageBox.Show(Window.GetWindow(this), "단축키 설정이 저장되고 재등록되었습니다.",
+            "저장 완료", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // =================================================================
+    // 프로그램 정보
+    // =================================================================
+    private void OnShowHelpClick(object sender, RoutedEventArgs e)
+    {
+        ShowTextDialog("도움말 - 기능 설명", HelpTexts.GetHelpText());
+    }
+
+    private void OnShowChangelogClick(object sender, RoutedEventArgs e)
+    {
+        string text = OptiCore.Services.Logging.LogService.Instance.ReadChangelog();
+        ShowTextDialog("업데이트 내역", text);
+    }
+
+    private void OnShowLogClick(object sender, RoutedEventArgs e)
+    {
+        string text = OptiCore.Services.Logging.LogService.Instance.ReadTail();
+        ShowTextDialog("최적화 로그", text);
+    }
+
+    private void OnAutoUpdateChanged(object sender, RoutedEventArgs e)
+    {
+        if (_suppressEvents || _mainWindow is null) return;
+        _mainWindow.Settings.AutoCheckUpdate = AutoCheckUpdateCheck.IsChecked == true;
+        _mainWindow.SaveSettings();
+    }
+
+    private async void OnCheckUpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (_mainWindow is null) return;
+        UpdateStatusText.Text = "업데이트 상태: 확인 중...";
+        await _mainWindow.CheckForUpdatesAsync(manual: true, UpdateStatusText);
+    }
+
+    private void ShowTextDialog(string title, string text)
+    {
+        try
+        {
+            var dlg = new Window
+            {
+                Title = title,
+                Width = 720,
+                Height = 560,
+                Owner = Window.GetWindow(this),
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Background = (Brush)FindResource("BgBrush"),
+                Foreground = (Brush)FindResource("TextBrush"),
+            };
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            var textBox = new TextBox
+            {
+                IsReadOnly = true,
+                AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Text = text,
+                Margin = new Thickness(12),
+            };
+            Grid.SetRow(textBox, 0);
+            grid.Children.Add(textBox);
+
+            var closeBtn = new Button
+            {
+                Content = "닫기",
+                Padding = new Thickness(16, 8, 16, 8),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(12),
+            };
+            closeBtn.Click += (_, _) => dlg.Close();
+            Grid.SetRow(closeBtn, 1);
+            grid.Children.Add(closeBtn);
+
+            dlg.Content = grid;
+            dlg.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            try { OptiCore.Services.Logging.LogService.Instance.Write("[설정탭] ShowTextDialog 예외: " + ex.Message); }
+            catch { /* 무시 */ }
+        }
+    }
+}

@@ -1,0 +1,259 @@
+using System.IO;
+using System.Text;
+
+namespace OptiCore.Services.Logging;
+
+/// <summary>
+/// optimizer_log.txt 기록 + 순환 제한(Rolling) + 조회. v2.2.1 config.write_log 이식.
+/// </summary>
+/// <remarks>
+/// <para>
+/// [v3.0.0 통합 — 메모리 안전 로그 트리밍]
+/// 기존 RotatingFileHandler 방식(파일 N개 백업) 대신, 파일 크기가
+/// <see cref="MaxBytes"/>를 넘으면 파일 전체를 읽어 최신 <see cref="KeepLines"/>줄만
+/// 남기고 이전 기록을 잘라낸다. 백업 파일이 쌓이지 않아 디스크를 깨끗하게 유지하며,
+/// 로그 뷰어가 항상 최신 기록만 보여준다.
+/// </para>
+/// <para>
+/// [I/O 동시 접근 보호] 모든 쓰기/트리밍은 <see cref="_syncRoot"/> 락 안에서 수행된다.
+/// </para>
+/// </remarks>
+public sealed class LogService
+{
+    private const string LogFilename = "optimizer_log.txt";
+
+    /// <summary>트리밍 임계치(바이트). 이 크기를 넘으면 최신 1000줄만 남긴다.</summary>
+    private const long MaxBytes = 3L * 1024 * 1024;   // 3MB
+
+    /// <summary>트리밍 후 남길 최신 줄 수.</summary>
+    private const int KeepLines = 1000;
+
+    private static readonly object InitLock = new();
+    private static LogService? _instance;
+
+    private readonly string _logPath;
+    private readonly object _syncRoot = new();
+
+    /// <summary>프로세스 전역 기본 인스턴스. <c>%LOCALAPPDATA%\OptiCore</c>에 기록한다.</summary>
+    public static LogService Instance
+    {
+        get
+        {
+            if (_instance is not null) return _instance;
+            lock (InitLock)
+            {
+                _instance ??= new LogService();
+                return _instance;
+            }
+        }
+    }
+
+    public LogService(string? logDirectory = null)
+    {
+        string dir = logDirectory ?? DefaultLogDirectory();
+        Directory.CreateDirectory(dir);
+        _logPath = Path.Combine(dir, LogFilename);
+    }
+
+    public string LogPath => _logPath;
+
+    // =================================================================
+    // 쓰기
+    // =================================================================
+    /// <summary>
+    /// 로그 한 줄을 기록한다. 예외를 던지지 않는다.
+    /// </summary>
+    public void Write(string message)
+    {
+        lock (_syncRoot)
+        {
+            try
+            {
+                TrimIfNeeded();
+
+                string line = "[" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "] "
+                              + message + Environment.NewLine;
+                File.AppendAllText(_logPath, line,
+                    new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            }
+            catch
+            {
+                // 파일을 못 여는 환경(권한/경로 문제)에서도 앱은 계속 실행되어야 한다.
+            }
+        }
+    }
+
+    // =================================================================
+    // 순환 제한 (Rolling Trim)
+    // =================================================================
+    /// <summary>
+    /// 로그 파일이 <see cref="MaxBytes"/>를 넘으면 최신 <see cref="KeepLines"/>줄만 남긴다.
+    /// 반드시 <see cref="_syncRoot"/> 락 안에서 호출한다.
+    /// </summary>
+    private void TrimIfNeeded()
+    {
+        try
+        {
+            if (!File.Exists(_logPath)) return;
+
+            var info = new FileInfo(_logPath);
+            if (info.Length < MaxBytes) return;
+
+            // 파일 전체를 라인 배열로 읽어 최신 N줄만 유지
+            string[] allLines;
+            try { allLines = File.ReadAllLines(_logPath, Encoding.UTF8); }
+            catch { return; }
+
+            if (allLines.Length <= KeepLines) return; // 안전 임계 미달
+
+            int start = allLines.Length - KeepLines;
+            var keep = new string[KeepLines];
+            Array.Copy(allLines, start, keep, 0, KeepLines);
+
+            // 원본에 직접 덮어쓰기 (임시 파일 경유 없이 단순하고 안전)
+            File.WriteAllLines(_logPath, keep,
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+            // 트리밍 자체를 로그에 남기지 않는다 (무한 루프 방지)
+        }
+        catch
+        {
+            // 트리밍 실패는 치명적이지 않음 — 다음 Write 시 재시도
+        }
+    }
+
+    // =================================================================
+    // 조회
+    // =================================================================
+    /// <summary>로그 파일 뒷부분만 읽어온다.</summary>
+    public string ReadTail(int maxChars = 200_000)
+    {
+        try
+        {
+            if (!File.Exists(_logPath)) return "아직 기록된 로그가 없습니다.";
+
+            using var fs = new FileStream(_logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            if (fs.Length <= maxChars)
+            {
+                using var full = new StreamReader(fs, Encoding.UTF8);
+                return full.ReadToEnd();
+            }
+
+            fs.Seek(-maxChars, SeekOrigin.End);
+            using var tail = new StreamReader(fs, Encoding.UTF8);
+            _ = tail.ReadLine();
+            return tail.ReadToEnd();
+        }
+        catch (Exception ex)
+        {
+            return "로그를 읽을 수 없습니다: " + ex.Message;
+        }
+    }
+
+    // =================================================================
+    // Changelog (v3.0.0 통합본)
+    // =================================================================
+    public string ReadChangelog() => BuiltInChangelog;
+
+    private static readonly string BuiltInChangelog = @"
+=====================================================================
+ OptiCore 변경 이력
+=====================================================================
+
+[v3.0.0] C# WPF 대규모 마이그레이션 + 시스템 안정화 통합 — 2026
+---------------------------------------------------------------------
+■ 언어/아키텍처 전환
+  · Python v2.2.1 → C# .NET 8 LTS + WPF (WPF-UI 3.0.5)
+  · 4계층 단방향 구조: Models ← Core ← Services ← UI
+  · 프로젝트: OptiCore.Models / Core / Services / UI
+
+■ 안정성 (Silent Crash 원천 차단)
+  · 디스크 캐시 정리 시 파일 락/점유 파일 무음 건너뛰기
+    및 OS 대화상자 도배 완치
+  · 백그라운드 프로세스 스캔 레이스 컨디션 및 크로스 스레드
+    렌더링 크래시 원천 차단
+  · SHFileOperation P/Invoke 0xC0000005 Access Violation 박멸
+  · 예외 핸들러의 자기 종료 독소 코드 제거
+  · 게임 부스터 3중 안전망 (ProcessExit / UnhandledException /
+    IAsyncDisposable) 승계
+
+■ UI/UX
+  · 상단 탭 히트테스트(Hit-Test) 경계 격리 및 오인식 호버 버그 교정
+  · 슬라이딩 토글 스위치 애니메이션 (CubicEase 0.18초)
+  · 대시보드 리소스 게이지 실시간 변화 애니메이션 및 % 수치 표기
+  · 프로세스/창 선택기 및 정리 목록 체크박스 다중 선택 시스템
+  · 시작프로그램 좌측 토글 스위치 (전환 버튼 삭제)
+  · 8종 테마 XAML 리소스 사전 (black/gray/white/purple/blue/
+    green/red/orange)
+  · 런타임 테마 스왑 (ThemeApplicator)
+
+■ 기능
+  · OBS식 창 선택기 다중 선택 (체크박스 + 호버 하이라이트)
+  · 화이트리스트 체크박스 일괄 삭제
+  · Prefetch / Windows Update 캐시 영구 삭제 (휴지통 미경유)
+
+■ 안정성 강화
+  · opticore.log 파일 3MB 초과 시 자동 순환 롤링(Rolling Log) 적용
+    - 기존 로그 상단(과거 기록)을 잘라내고 최신 1000줄만 보존
+    - 다중 스레드 접근 충돌 방지 lock 동기화
+  · CPU 토폴로지 조회 실패 시 기본 프로세서 사양 Fallback 출력
+    - "CPU: N 논리 프로세서 (기본 코어 구조)" 최소 표시 보장
+
+■ UI/UX 정비
+  · 디스크 정리 탭 조작 버튼 규격(MinWidth=105, Height=30) 통일
+  · 0개 선택 시 [체크 항목 정리] 버튼 자동 비활성화
+  · 점유 파일 무음 건너뛰기 및 요약 팝업 단일화
+    (파일 락 다이얼로그 도배 완치)
+
+■ 시스템 안전 원칙
+  · 무차별 워킹셋 트림 완전 폐기
+  · 게임 중 EmptyWorkingSet 호출 금지
+  · 우선순위 Above Normal 초과 금지
+  · 5초 이상 폴링 주기 강제
+
+
+[v2.2.1] Python 최종 — UI 텍스트 잘림 수정 + 창 선택기 개편
+---------------------------------------------------------------------
+· 대시보드 QScrollArea, QFontMetrics 줄바꿈 높이 계산
+· OBS 방식 창 선택기 (EnumWindows + GetWindowTextW)
+· UWP ApplicationFrameHost 우회, 셸 클래스 블록리스트
+
+
+[v2.2.0] 6탭 통합 재편 + 로컬 휴리스틱 분류기 + 커널 자원 반환
+---------------------------------------------------------------------
+· Gemini AI 제거, ProcessTier/ProcessTag 도입
+· purge_standby_list + trim_system_file_cache (커널 자원 반환)
+· Watcher/Engage/Disengage 게임 라이프사이클 엔진
+· 6탭 통합 (대시보드/게임엔진/프로세스/윈도우정리/진단도구/설정)
+
+
+[v2.1.0] Win32 Native 전환 + 비침습 게이밍 튜닝
+---------------------------------------------------------------------
+· core/win32.py (ctypes), TimerResolution, MmcssTask, RAII 핸들
+· NtSuspendProcess / NtResumeProcess (비파괴 동결)
+· GetSystemCpuSetInformation (P-Core 탐지)
+· SingleInstanceMutex, 중복 실행 방지, X(닫기) 설정화
+· 원자적 설정 저장, 로그 로테이션
+
+
+[v2.0.0 ~ v1.0.0] 초기 개발 이력
+---------------------------------------------------------------------
+· v2.0.1: Gemini 404 대응 / v2.0.0: 모듈 트리 분리
+· v1.2.0: UI 개편 + 자동 업데이트
+· v1.1.0: 설정 탭 / v1.0.4: ExtendedFeatures 리네이밍
+· v1.0.0: OptiCore 이름 확정
+
+
+=====================================================================
+ 제작자: JeulGemI | 공동 협업자: KRJohnWick
+ GitHub: https://github.com/JeulGemI/OptiCore
+=====================================================================
+";
+
+    private static string DefaultLogDirectory()
+    {
+        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrEmpty(localAppData)) return AppContext.BaseDirectory;
+        return Path.Combine(localAppData, "OptiCore");
+    }
+}

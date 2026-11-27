@@ -1,0 +1,636 @@
+<UserControl x:Class="OptiCore.UI.Views.Rebuild.Tabs.SystemTuneRebuildTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignHeight="980" d:DesignWidth="940"
+             Foreground="#FFFFFFFF">
+
+    <UserControl.Resources>
+        <!-- 8px 다크 슬림 ScrollBar Thumb 스타일 -->
+        <Style x:Key="DarkSlimScrollBarThumb" TargetType="{x:Type Thumb}">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border x:Name="ThumbBorder" Background="#FF2E2E33" CornerRadius="4"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF3F3F46"/>
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF52525B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ScrollBar}">
+                        <Grid Background="Transparent" SnapsToDevicePixels="True">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource DarkSlimScrollBarThumb}"/>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FixedCardBorder" TargetType="Border">
+            <Setter Property="Background" Value="#FF18181B"/>
+            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+
+        <!-- 투명 하이퍼링크 버튼 스타일 -->
+        <Style x:Key="HyperlinkTextButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#FF38BDF8"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="2,1">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#FF7DD3FC"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Foreground" Value="#FF2563EB"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 프라이머리 액션 버튼 -->
+        <Style x:Key="PrimaryActionBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF2563EB"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF1D4ED8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF27272A"/>
+                                <Setter Property="Foreground" Value="#FF71717A"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 컴팩트 서브 버튼 스타일 -->
+        <Style x:Key="SmallSubBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF27272A"/>
+            <Setter Property="BorderBrush" Value="#FF3F3F46"/>
+            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF3F3F46"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TrayKillBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF2A1215"/>
+            <Setter Property="BorderBrush" Value="#FF7F1D1D"/>
+            <Setter Property="Foreground" Value="#FFFB7185"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF4C0519"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FFE11D48"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- [핵심 교정] 트레이 ListBoxItem 스타일 (우측 Margin 10px 부여로 스크롤바 겹침 박멸) -->
+        <Style x:Key="TrayListBoxItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,10,6"/>
+            <Setter Property="Cursor" Value="Arrow"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 딥 다크 CheckBox 스타일 (정중앙 정렬 완비) -->
+        <Style x:Key="DarkCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#FFA1A1AA"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid Background="Transparent" VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border x:Name="BoxBd" Grid.Column="0" Width="18" Height="18" Background="#FF111114" BorderBrush="#FF3F3F46"
+                                    BorderThickness="1" CornerRadius="4" Margin="0,0,10,0" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <Path x:Name="CheckMark" Data="M 1 4.5 L 4 7.5 L 9.5 1.5"
+                                      Stroke="#FFFFFFFF" StrokeThickness="2"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Width="11" Height="9" Stretch="Uniform"
+                                      Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="BoxBd" Property="Background" Value="#FF2563EB"/>
+                                <Setter TargetName="BoxBd" Property="BorderBrush" Value="#FF2563EB"/>
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BoxBd" Property="BorderBrush" Value="#FF60A5FA"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- [단일 뷰포트] 8px 슬림 스크롤바 장착 -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="24,20,24,24">
+            <Grid.RowDefinitions>
+                <!-- Row 0: 상단 메인 헤더 -->
+                <RowDefinition Height="Auto"/>
+                <!-- Row 1: [상단 작은 카드 1] Windows 5대 전원 플랜 -->
+                <RowDefinition Height="Auto"/>
+                <!-- Row 2: [상단 작은 카드 2] MMCSS 저지연 게이밍 스케줄링 -->
+                <RowDefinition Height="Auto"/>
+                <!-- Row 3: [상단 작은 카드 3] 셰이더 캐시 보존형 안전 디스크 클리너 -->
+                <RowDefinition Height="Auto"/>
+                <!-- Row 4: [하단 긴 스크롤 카드] 트레이 상주 프로그램 통합 관리 -->
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- [Row 0] 상단 헤더 -->
+            <StackPanel Grid.Row="0" Margin="0,0,0,16">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path Data="{DynamicResource IconSystemTune}" Fill="#FF60A5FA" Width="20" Height="20" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="시스템 튜닝" FontSize="20" FontWeight="Bold" Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock Text="Windows 전원 스케줄링 최적화 및 백그라운드 상주 서비스 제어" FontSize="12" Foreground="#FFA1A1AA" Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <!-- ========================================================================= -->
+            <!-- [상단 작은 카드 1] Windows 5대 전원 관리 옵션                             -->
+            <!-- ========================================================================= -->
+            <Border Grid.Row="1" Style="{StaticResource FixedCardBorder}" Padding="20" Margin="0,0,0,14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Windows 전원 관리 옵션" FontSize="15" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                            <TextBlock Text="시스템 부하 특성에 맞춰 전원 공급 및 CPU 클록 정책을 즉시 전환합니다." FontSize="11" Foreground="#FFA1A1AA" Margin="0,3,0,0"/>
+                        </StackPanel>
+
+                        <Border Grid.Column="1" Background="#FF1E293B" BorderBrush="#FF2563EB" BorderThickness="1"
+                                CornerRadius="4" Padding="10,3" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="현재 활성 플랜: " FontSize="11" Foreground="#FFA1A1AA"/>
+                                <TextBlock x:Name="TxtActivePlanBadge" Text="동기화 중..." FontSize="11" FontWeight="Bold" Foreground="#FF60A5FA"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border x:Name="BdPlanPowerSaver" Grid.Column="0" Margin="0,0,8,0" Height="54" CornerRadius="6"
+                                Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" Cursor="Hand"
+                                MouseLeftButtonDown="OnPlanPowerSaverClick">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtPlanTitle0" Text="절전" FontSize="12.5" FontWeight="Bold" Foreground="#FFA1A1AA" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="TxtPlanSub0" Text="에너지 절약" FontSize="10" Foreground="#FF71717A" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="BdPlanBalanced" Grid.Column="1" Margin="0,0,8,0" Height="54" CornerRadius="6"
+                                Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" Cursor="Hand"
+                                MouseLeftButtonDown="OnPlanBalancedClick">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtPlanTitle1" Text="균형 조정" FontSize="12.5" FontWeight="Bold" Foreground="#FFA1A1AA" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="TxtPlanSub1" Text="권장 기본값" FontSize="10" Foreground="#FF71717A" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="BdPlanHighPerformance" Grid.Column="2" Margin="0,0,8,0" Height="54" CornerRadius="6"
+                                Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" Cursor="Hand"
+                                MouseLeftButtonDown="OnPlanHighPerformanceClick">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtPlanTitle2" Text="고성능" FontSize="12.5" FontWeight="Bold" Foreground="#FFA1A1AA" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="TxtPlanSub2" Text="최대 성능 유지" FontSize="10" Foreground="#FF71717A" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="BdPlanUltimate" Grid.Column="3" Margin="0,0,8,0" Height="54" CornerRadius="6"
+                                Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" Cursor="Hand"
+                                MouseLeftButtonDown="OnPlanUltimateClick">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtPlanTitle3" Text="최고의 성능" FontSize="12.5" FontWeight="Bold" Foreground="#FFA1A1AA" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="TxtPlanSub3" Text="지연시간 최소화" FontSize="10" Foreground="#FF71717A" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="BdPlanOptiCore" Grid.Column="4" Height="54" CornerRadius="6"
+                                Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" Cursor="Hand"
+                                MouseLeftButtonDown="OnPlanOptiCoreClick">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtPlanTitle4" Text="OptiCore 커스텀" FontSize="12.5" FontWeight="Bold" Foreground="#FFA1A1AA" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="TxtPlanSub4" Text="게임 가속 특화" FontSize="10" Foreground="#FF71717A" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ========================================================================= -->
+            <!-- [상단 작은 카드 2] MMCSS 저지연 게이밍 스케줄링 (텍스트 래핑 완비)        -->
+            <!-- ========================================================================= -->
+            <Border Grid.Row="2" Style="{StaticResource FixedCardBorder}" Padding="20" Margin="0,0,0,14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="MMCSS 저지연 게이밍 스케줄링" FontSize="15" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                            <TextBlock Text="네트워크 패킷 쓰로틀링을 비활성화하고 게임 프로세스 스케줄링 우선순위를 극대화합니다." FontSize="11" Foreground="#FFA1A1AA" Margin="0,3,0,0"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" Style="{StaticResource HyperlinkTextButtonStyle}"
+                                Click="OnRestoreMmcssDefaultsClick" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{DynamicResource IconActionRefresh}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock Text="Windows 기본값 복원" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border x:Name="BdNetworkThrottling" Grid.Column="0" Background="#FF111114" BorderBrush="#FF2E2E33"
+                                BorderThickness="1" CornerRadius="6" Padding="14,12" Cursor="Hand" MouseLeftButtonDown="OnToggleNetworkThrottlingClick">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <TextBlock Text="네트워크 패킷 쓰로틀링 해제" FontSize="13" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                                    <TextBlock Text="대역폭 제한을 해제하여 온라인 게임 핑(Ping) 튐 방지" FontSize="11" Foreground="#FF71717A" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="16"/>
+                                </StackPanel>
+                                <Border Grid.Column="1" x:Name="BadgeNetworkThrottling" Background="#FF27272A" CornerRadius="4" Padding="8,3" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtNetworkThrottlingState" Text="기본값 (OFF)" FontSize="11" FontWeight="Bold" Foreground="#FFA1A1AA"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border x:Name="BdSystemResponsiveness" Grid.Column="2" Background="#FF111114" BorderBrush="#FF2E2E33"
+                                BorderThickness="1" CornerRadius="6" Padding="14,12" Cursor="Hand" MouseLeftButtonDown="OnToggleSystemResponsivenessClick">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <TextBlock Text="시스템 응답성 게이밍 우선 배분" FontSize="13" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                                    <TextBlock Text="예약 CPU 점유율(20%)을 게임 프로세스에 전량 양도" FontSize="11" Foreground="#FF71717A" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="16"/>
+                                </StackPanel>
+                                <Border Grid.Column="1" x:Name="BadgeSystemResponsiveness" Background="#FF27272A" CornerRadius="4" Padding="8,3" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtSystemResponsivenessState" Text="기본값 (OFF)" FontSize="11" FontWeight="Bold" Foreground="#FFA1A1AA"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ========================================================================= -->
+            <!-- [상단 작은 카드 3] 셰이더 캐시 보존형 안전 디스크 클리너                 -->
+            <!-- ========================================================================= -->
+            <Border Grid.Row="3" Style="{StaticResource FixedCardBorder}" Padding="20" Margin="0,0,0,14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="안전 디스크 정리" FontSize="15" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                            <TextBlock Text="게임 성능을 해치는 셰이더 캐시는 보존하고 불필요한 임시 파일만 안전하게 정리합니다." FontSize="11" Foreground="#FFA1A1AA" Margin="0,3,0,0"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" Style="{StaticResource HyperlinkTextButtonStyle}"
+                                Click="OnAnalyzeDiskClick" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{DynamicResource IconActionSearch}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock Text="정리 항목 분석" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <Border Grid.Row="1" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6" Padding="16,14" Margin="0,0,0,14">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="14"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <CheckBox x:Name="ChkWindowsTemp" Grid.Row="0" Grid.Column="0" IsChecked="True" Style="{StaticResource DarkCheckBoxStyle}">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Windows 임시 파일" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                                    <TextBlock Text="%SystemRoot%\Temp 폴더 내 유휴 파일" FontSize="11" Foreground="#FF71717A" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </CheckBox>
+
+                            <CheckBox x:Name="ChkUserTemp" Grid.Row="0" Grid.Column="1" IsChecked="True" Style="{StaticResource DarkCheckBoxStyle}">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="사용자 임시 파일 (셰이더 캐시 영구 보존)" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                                    <TextBlock Text="NV_Cache, D3DSCache 제외 순수 유휴 찌꺼기" FontSize="11" Foreground="#FF34D399" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </CheckBox>
+
+                            <CheckBox x:Name="ChkErrorDumps" Grid.Row="2" Grid.Column="0" IsChecked="True" Style="{StaticResource DarkCheckBoxStyle}">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="오류 보고 로그 및 덤프 파일" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                                    <TextBlock Text="CrashDumps 및 WER 로그 파일" FontSize="11" Foreground="#FF71717A" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </CheckBox>
+
+                            <Grid Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <CheckBox x:Name="ChkRecycleBin" Grid.Column="0" IsChecked="False" Style="{StaticResource DarkCheckBoxStyle}">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="휴지통 비우기" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                                        <TextBlock Text="모든 로컬 드라이브의 삭제 파일 영구 소멸" FontSize="11" Foreground="#FF71717A" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </CheckBox>
+
+                                <Button Grid.Column="1" Width="96" Height="26" Style="{StaticResource SmallSubBtnStyle}"
+                                        Click="OnOpenRecycleBinClick" VerticalAlignment="Center" Margin="8,0,0,0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Path Data="{DynamicResource IconActionDelete}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                        <TextBlock Text="휴지통 열기" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="정리 가능 용량: " FontSize="12.5" Foreground="#FFA1A1AA"/>
+                                <TextBlock x:Name="TxtCleanableSummary" Text="분석 대기 중" FontSize="13" FontWeight="Bold" Foreground="#FF60A5FA"/>
+                            </StackPanel>
+                            <TextBlock x:Name="TxtCleanStatusDetail" Text="[정리 항목 분석]을 누르면 안전하게 회수 가능한 용량을 계산합니다." FontSize="11" Foreground="#FF71717A" Margin="0,2,0,0"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" x:Name="BtnExecuteCleanDisk" Style="{StaticResource PrimaryActionBtnStyle}"
+                                Click="OnExecuteCleanDiskClick">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="{DynamicResource IconActionDelete}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="안전 정리 실행" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ========================================================================= -->
+            <!-- [하단 긴 스크롤 카드] 트레이 상주 프로그램 통합 관리 (10px 스크롤 여백 적용) -->
+            <!-- ========================================================================= -->
+            <Border Grid.Row="4" Style="{StaticResource FixedCardBorder}" Padding="20">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="트레이 상주 프로그램 관리" FontSize="15" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                                <Border Background="#FF1E293B" BorderBrush="#FF2563EB" BorderThickness="1" CornerRadius="4"
+                                        Padding="6,1" Margin="8,0,0,0">
+                                    <TextBlock x:Name="TxtTrayCountBadge" Text="0개 상주 중" FontSize="10.5" FontWeight="Bold" Foreground="#FF60A5FA"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="백그라운드 알림 영역에 상주 중인 앱과 관련 보조 프로세스를 묶어 관리합니다." FontSize="11" Foreground="#FFA1A1AA" Margin="0,3,0,0"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="1" Style="{StaticResource HyperlinkTextButtonStyle}"
+                                Click="OnRefreshTrayListClick" VerticalAlignment="Center">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Path Data="{DynamicResource IconActionRefresh}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+        <TextBlock Text="목록 새로고침" VerticalAlignment="Center"/>
+    </StackPanel>
+</Button>
+                    </Grid>
+
+                    <Border Grid.Row="1" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6" Height="280" Padding="6">
+                        <ListBox x:Name="TrayProgramListBox"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 VirtualizingStackPanel.IsVirtualizing="True"
+                                 VirtualizingStackPanel.VirtualizationMode="Recycling"
+                                 ItemContainerStyle="{StaticResource TrayListBoxItemStyle}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6" Padding="12,9">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                    Background="#FF27272A" CornerRadius="4">
+                                                <Image Source="{Binding AppIcon}" Width="18" Height="18" Stretch="Uniform"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            </Border>
+
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="Bold" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis"/>
+                                                    <Border Background="#FF27272A" CornerRadius="3" Padding="5,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding ProcessCountText}" FontSize="10" Foreground="#FF38BDF8" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding ProcessSummary}" FontSize="11" Foreground="#FF71717A" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Column="2" Text="{Binding MemoryText}" FontSize="12" FontWeight="Bold" Foreground="#FF38BDF8"
+                                                       VerticalAlignment="Center" Margin="14,0,16,0"/>
+
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Width="80" Height="26" Style="{StaticResource SmallSubBtnStyle}"
+                                                        Tag="{Binding}" Click="OnOpenTrayWindowClick" Margin="0,0,6,0">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Path Data="{DynamicResource IconActionEye}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="창 열기" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Width="86" Height="26" Style="{StaticResource TrayKillBtnStyle}"
+                                                        Tag="{Binding}" Click="OnKillTrayProcessClick">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Path Data="{DynamicResource IconActionDelete}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="완전 종료" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+
+                    <DockPanel Grid.Row="2" Margin="0,8,0,0">
+                        <Border Background="#FF064E3B" BorderBrush="#FF059669" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="0,0,6,0">
+                            <TextBlock Text="안전 보증" Foreground="#FF34D399" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock FontSize="11" Foreground="#FFA1A1AA" VerticalAlignment="Center"
+                                   Text="사용자 실행 상주 앱 전용 제어로, 완전 종료하더라도 Windows 핵심 보안 및 시스템에는 아무런 영향이 없습니다."/>
+                    </DockPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

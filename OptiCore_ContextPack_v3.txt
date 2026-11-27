@@ -1,0 +1,176 @@
+﻿
+========================================
+CONTEXT: OptiCore.UI app.manifest
+FILE PATH: C:\Users\blues\Documents\OptiCore\OptiCore.UI\app.manifest
+========================================
+
+<?xml version="1.0" encoding="utf-8"?>
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="1.0.0.0" name="OptiCore.app" />
+
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
+    <security>
+      <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <!-- v2.2.1과 동일: 레지스트리/서비스/전원 조작에 관리자 권한 필수 -->
+        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <!-- Windows 10 / 11 -->
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
+    </application>
+  </compatibility>
+
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>      <!-- Windows 10 1607+ 장기 경로(>260자) 지원 -->
+      <longPathAware xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">true</longPathAware>
+    </windowsSettings>
+  </application>
+</assembly>
+
+
+
+========================================
+CONTEXT: 실제 optimizer_settings.json
+FILE PATH: C:\Users\blues\AppData\Local\OptiCore\optimizer_settings.json
+========================================
+
+{
+  "excluded_processes": [],
+  "auto_schedule": {
+    "enabled": false,
+    "idle_minutes": 10,
+    "ram_threshold_pct": 85
+  },
+  "theme": "purple",
+  "auto_check_update": true,
+  "close_button_action": "minimize_tray",
+  "game_booster": {
+    "always_watch": true,
+    "poll_interval_sec": 5,
+    "stabilize_priority": true,
+    "allow_above_normal": false,
+    "mmcss_games": true,
+    "background_apps": []
+  },
+  "game_profiles": [
+    {
+      "exe_name": "Battle.net.exe",
+      "display_name": "Battle.net",
+      "enabled": true,
+      "high_performance_power": true,
+      "timer_1ms": true,
+      "freeze_background": false,
+      "pcore_affinity": false,
+      "auto_ram_reclaim_on_exit": true,
+      "enable_qos": false
+    }
+  ],
+  "process_tags": {},
+  "deep_clean": {
+    "standby_auto_flush_enabled": true,
+    "standby_auto_flush_ram_threshold_pct": 85,
+    "standby_auto_flush_caution_pct": 80,
+    "standby_auto_flush_warning_pct": 90,
+    "standby_auto_flush_critical_pct": 95,
+    "standby_auto_flush_cooldown_sec": 180
+  },
+  "global_hotkey": {
+    "enabled": false,
+    "modifiers": [
+      "ctrl",
+      "alt"
+    ],
+    "key": "O",
+    "action": "toggle_osd"
+  },
+  "low_latency_timer_always": false,
+  "enable_notification_toast": true,
+  "popup_position": "bottom_right",
+  "start_with_windows": true,
+  "toast_duration_seconds": 6,
+  "sound_muted": false,
+  "sound_master_volume": 0.17,
+  "window_backdrop": "Mica",
+  "system_theme_sync": true,
+  "applied_tweaks": []
+}
+
+========================================
+CONTEXT: 최근 로그 (최근 1000줄)
+FILE PATH: C:\Users\blues\AppData\Local\OptiCore\optimizer_log.txt
+========================================
+
+
+
+========================================
+CONTEXT: Release Notes v3.0.0
+FILE PATH: C:\Users\blues\Documents\OptiCore\Publish\RELEASE_NOTES_v3.0.0.md
+========================================
+
+# OptiCore v3.0.0 릴리스 노트
+
+## 개요
+
+OptiCore v3.0.0은 Python v2.2.1 구현을 C# .NET 8 + WPF로 완전히 재작성한 메이저 릴리스입니다.
+
+## 주요 변경 사항
+
+### 언어 및 아키텍처 전환
+
+- Python v2.2.1 -> C# .NET 8 LTS + WPF
+- 4계층 단방향 구조: Models / Core / Services / UI
+
+### 안정성 개선
+
+- 디스크 캐시 정리 시 파일 락/점유 파일 무음 건너뛰기
+- SHFileOperation P/Invoke Access Violation 박멸
+- 로그 파일 3MB 초과 시 자동 순환 (최신 1000줄 유지)
+- 게임 세션 원복 3중 안전망 (DisposeAsync + ProcessExit + UnhandledException)
+
+### UI/UX
+
+- 테마 8종 (블랙/그레이/화이트/퍼플/블루/그린/레드/오렌지)
+- 슬라이딩 토글 스위치 애니메이션
+- 대시보드 리소스 게이지 실시간 애니메이션 + 퍼센트 표기
+- 35종 벡터 아이콘 (이모지 박멸)
+- Mica / Acrylic 배경 (Windows 11)
+
+### 신규 기능
+
+- 자동 시작 (schtasks /rl highest, UAC 없이 부팅 시 실행)
+- 4방향 알림 팝업 + 지속시간 슬라이더 (2~10초)
+- 게이밍 네트워크 QoS (DSCP 46 / EF)
+- 사운드 피드백 (Engage / Disengage / Warning, PCM 볼륨 스케일링)
+- 게임 프로필 (고성능 전원 / 1ms 타이머 / 백그라운드 동결 / P-Core / 자동 RAM 회수 / QoS)
+- GPU 실시간 계측 (NVML + WMI 하이브리드)
+- GPU 셰이더 캐시 정리 (NVIDIA DX/GL, AMD, DirectX)
+- 크래시 덤프 정리 (사용자 + Windows Minidump)
+- 게임 세션 중 디스크 정리 Safety Lock
+- 플로팅 Undo 토스트
+- 원클릭 순정 복원
+
+### 버그 수정 (v3.0.0 최종)
+
+- 자동 시작 토글이 초기 로드 시 실제 schtasks 상태를 반영하도록 수정
+- 게임 프로필 저장 시 EnableQos 누락 수정
+- 사운드 연속 재생 시 두 번째 소리 무음 스킵 수정
+- 트레이 아이콘 GDI 핸들 누수 수정
+- 글로벌 단축키 초기화 순서 수정
+
+## 기술 상세
+
+- TargetFramework: net8.0-windows10.0.17763.0
+- 배포: Self-Contained 단일 exe (약 90MB)
+- 외부 NuGet 의존: System.Management 8.0.0 (WMI), Microsoft.VisualBasic 10.3.0 (휴지통)
+
+## 제작
+
+- 제작자: JeulGemI
+- 공동 협업자: KRJohnWick
+- GitHub: https://github.com/JeulGemI/OptiCore
+
+

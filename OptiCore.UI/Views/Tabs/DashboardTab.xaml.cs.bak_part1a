@@ -1,0 +1,332 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Animation;
+using OptiCore.Models.DTOs;
+using OptiCore.Services.Hardware;
+using OptiCore.UI.Views.Controls;
+
+namespace OptiCore.UI.Views.Tabs;
+
+/// <summary>
+/// 📊 대시보드 탭. 게이지 애니메이션 + 옵저버 좀비 차단.
+/// </summary>
+public partial class DashboardTab : UserControl, IObserver<HardwareSnapshot>
+{
+    // [v3.6.0 호환성 더미 필드] XAML 제거 후 비하인드 코드 CS0103 방지
+    #pragma warning disable CS0414
+    private readonly System.Windows.Controls.TextBlock GameStatusText = new();
+    private readonly bool DummyGameStatusText = true;
+    #pragma warning restore CS0414
+    private static readonly TimeSpan DashboardThrottle = TimeSpan.FromSeconds(1);
+
+    private IDisposable? _subscription;
+    private bool _isAlive;
+    private double _lastRam;
+    private double _lastCpu;
+    private double _lastGpu;
+    private MainWindow? _mainWindow;      // [v3.2.0] Phase 2B — 토글 저장용
+    private bool _ramEnabled = true;      // [v3.2.0] Phase 2B
+    private bool _cpuEnabled = true;      // [v3.2.0] Phase 2B
+    private bool _gpuEnabled = true;      // [v3.4.0_delta]
+    private bool _suppressToggleEvent;    // [v3.2.0] Phase 2B — 초기 로드 이벤트 억제
+
+    public DashboardTab()
+    {
+        InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _isAlive = true;
+
+            // 이전 구독 정리 (재진입 안전)
+            try { _subscription?.Dispose(); } catch { /* 무시 */ }
+            _subscription = null;
+
+            if (Window.GetWindow(this) is not MainWindow mw) return;
+
+            _mainWindow = mw;  // [v3.2.0] Phase 2B
+
+            // [v3.2.0] Phase 2B — 설정 로드 후 CheckBox 반영 (이벤트 억제)
+            try
+            {
+                _suppressToggleEvent = true;
+                var st = mw.Settings;
+                _ramEnabled    = st.DashboardCardRam;
+                _cpuEnabled    = st.DashboardCardCpu;
+            _gpuEnabled    = st.DashboardCardGpu;
+                RamToggle.IsChecked    = _ramEnabled;
+                CpuToggle.IsChecked    = _cpuEnabled;
+            GpuToggle.IsChecked    = _gpuEnabled;
+            }
+            catch { /* 무시 */ }
+            finally { _suppressToggleEvent = false; }
+
+            ApplyGaugeOpacity();
+
+            _subscription = mw.HardwareMonitorService.Subscribe(this, DashboardThrottle);
+
+            try { mw.RefreshHistoryList(HistoryList); }
+            catch { /* 무시 */ }
+        }
+        catch (Exception ex) { LogException("OnLoaded", ex); }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        _isAlive = false;
+        try { _subscription?.Dispose(); } catch { /* 무시 */ }
+        _subscription = null;
+    }
+
+    private static void LogException(string context, Exception ex)
+    {
+        try
+        {
+            OptiCore.Services.Logging.LogService.Instance.Write(
+                "[대시보드] " + context + " 예외: " + ex.GetType().Name + " — " + ex.Message);
+        }
+        catch { /* 무시 */ }
+    }
+
+    // =================================================================
+    // IObserver — 3중 좀비 방어
+    // =================================================================
+    public void OnNext(HardwareSnapshot value)
+    {
+        try
+        {
+            if (!_isAlive || _subscription is null || Dispatcher is null) return;
+
+            Dispatcher.InvokeAsync(() =>
+            {
+                try
+                {
+                    if (!_isAlive) return;
+
+                    // [v3.2.0] Phase 2B — 토글 OFF 시 연산 스킵 (성능 가드)
+                    // [v3.4.0] Phase 4-A — 게이지 + 상세 카드(수치/바/스파크라인) 통합 갱신
+                    if (_ramEnabled)
+                    {
+                        AnimateGauge(RamGauge, ref _lastRam, value.RamPercent);
+                        RamDetailValueText.Text = $"{value.RamUsedMb / 1024.0:F1} / {value.RamTotalMb / 1024.0:F1} GB";
+                        RamDetailBar.Value = value.RamPercent;
+                        RamSparkline.AddSample(value.RamPercent);
+                    }
+                    if (_cpuEnabled)
+                    {
+                        AnimateGauge(CpuGauge, ref _lastCpu, value.CpuPercent);
+                        CpuDetailValueText.Text = $"{value.CpuPercent:F1}%";
+                        CpuDetailBar.Value = value.CpuPercent;
+                        CpuSparkline.AddSample(value.CpuPercent);
+                    }
+
+                    if (_gpuEnabled)
+                    {
+                        var gpu = value.Gpu;
+                        double gpuPercent = gpu is not null && gpu.UtilizationPercent >= 0
+                            ? gpu.UtilizationPercent
+                            : 0;
+                        AnimateGauge(GpuGauge, ref _lastGpu, gpuPercent);
+                        GpuDetailValueText.Text = gpu is not null && gpu.UtilizationPercent >= 0
+                            ? $"{gpu.UtilizationPercent}% ({gpu.TemperatureCelsius}°C)"
+                            : "0.0% (— °C)";
+                        GpuDetailBar.Value = gpuPercent;
+                        GpuSparkline.AddSample(gpuPercent);
+                    }
+                    ApplyRamGaugeColor(value.RamPercent);
+                }
+                catch (Exception ex) { LogException("OnNext.UI", ex); }
+            });
+        }
+        catch (Exception ex) { LogException("OnNext.Entry", ex); }
+    }
+
+    public void OnError(Exception error) { /* 무시 */ }
+    public void OnCompleted() { /* 무시 */ }
+
+    /// <summary>
+    /// 게이지 값을 0.25초간 부드럽게 애니메이션한다.
+    /// </summary>
+    private static void AnimateGauge(CircularGaugeControl gauge, ref double lastValue, double newValue)
+    {
+        try
+        {
+            if (double.IsNaN(lastValue)) lastValue = 0;
+            gauge.SetValueAnimated(newValue, TimeSpan.FromSeconds(0.25));
+            lastValue = newValue;
+        }
+        catch
+        {
+            gauge.Value = newValue;
+            lastValue = newValue;
+        }
+    }
+
+    // =================================================================
+    // 버튼 핸들러
+    // =================================================================
+    private void OnDeepCleanClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (Window.GetWindow(this) is MainWindow mw) mw.RunDeepClean(this);
+        }
+        catch (Exception ex) { LogException("OnDeepCleanClick", ex); }
+    }
+
+    private void OnShowLogClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dlg = new Window
+            {
+                Title = "최적화 로그",
+                Width = 640, Height = 480,
+                Owner = Window.GetWindow(this),
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Background = (System.Windows.Media.Brush)FindResource("BgBrush"),
+                Foreground = (System.Windows.Media.Brush)FindResource("TextBrush"),
+            };
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            var textBox = new TextBox
+            {
+                IsReadOnly = true,
+                AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Text = OptiCore.Services.Logging.LogService.Instance.ReadTail(),
+                Margin = new Thickness(8),
+            };
+            Grid.SetRow(textBox, 0);
+            grid.Children.Add(textBox);
+
+            var closeBtn = new Button
+            {
+                Content = "닫기",
+                Padding = new Thickness(16, 8, 16, 8),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(8),
+            };
+            closeBtn.Click += (_, _) => dlg.Close();
+            Grid.SetRow(closeBtn, 1);
+            grid.Children.Add(closeBtn);
+
+            dlg.Content = grid;
+            dlg.ShowDialog();
+        }
+        catch (Exception ex) { LogException("OnShowLogClick", ex); }
+    }
+
+    private void OnOpenRecycleClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = "shell:RecycleBinFolder",
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception ex) { LogException("OnOpenRecycleClick", ex); }
+    }
+
+    // =================================================================
+    // 외부(MainWindow) 호출
+    // =================================================================
+    public void SetGameStatusText(string text)
+    {
+        try { GameStatusText.Text = text; } catch { /* 무시 */ }
+    }
+
+    public void SetReportText(string text)
+    {
+        try { ReportText.Text = text; } catch { /* 무시 */ }
+    }
+
+    public void SetDeepCleanButtonEnabled(bool enabled)
+    {
+        try
+        {
+            DeepCleanButton.IsEnabled = enabled;
+            DeepCleanButton.Content = enabled ? "🧹 포스트 게임 딥 클린 실행" : "정리 중...";
+        }
+        catch { /* 무시 */ }
+    }
+    private void ApplyRamGaugeColor(double ramPercent)
+    {
+        try
+        {
+            int level = 0;
+            if (ramPercent >= 90) level = 2;
+            else if (ramPercent >= 80) level = 1;
+            RamGauge.SetWarningLevel(level);
+        }
+        catch { }
+    }
+
+    // =================================================================
+    // [v3.2.0] Phase 2B — 대시보드 카드 개별 On/Off 토글
+    // =================================================================
+    /// <summary>
+    /// 게이지 표시 토글. OFF 시 해당 게이지 연산을 스킵한다 (성능 가드).
+    /// </summary>
+    private void OnGaugeToggleChanged(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_suppressToggleEvent) return;  // 초기 로드 중 무시
+        // [v3.4.0 fix] XAML 파싱 중 Checked 발화 시 대응 (다른 CheckBox 미생성)
+            if (RamToggle is null || CpuToggle is null || GpuToggle is null) return;
+
+            bool ram    = RamToggle.IsChecked    == true;
+            bool cpu    = CpuToggle.IsChecked    == true;
+            bool gpu    = GpuToggle.IsChecked    == true;
+
+            // 변화 없으면 스킵 (저장 낭비 방지)
+            if (ram == _ramEnabled && cpu == _cpuEnabled && gpu == _gpuEnabled) return;
+
+            _ramEnabled    = ram;
+            _cpuEnabled    = cpu;
+            _gpuEnabled    = gpu;
+
+            if (_mainWindow is not null)
+            {
+                var st = _mainWindow.Settings;
+                st.DashboardCardRam    = ram;
+                st.DashboardCardCpu    = cpu;
+            st.DashboardCardGpu    = gpu;
+                _mainWindow.SaveSettings();
+            }
+
+            ApplyGaugeOpacity();
+        }
+        catch (Exception ex) { LogException("OnGaugeToggleChanged", ex); }
+    }
+
+    /// <summary>
+    /// OFF 게이지는 Opacity 0.2로 dim. 레이아웃은 유지하여 흔들림 방지.
+    /// </summary>
+    private void ApplyGaugeOpacity()
+    {
+        try
+        {
+            // [v3.4.0 fix] null guard — XAML 파싱/이벤트 발화 순서 대응
+            if (RamGauge is not null)        RamGauge.Opacity        = _ramEnabled    ? 1.0 : 0.2;
+            if (CpuGauge is not null)        CpuGauge.Opacity        = _cpuEnabled    ? 1.0 : 0.2;
+            if (GpuGauge is not null)        GpuGauge.Opacity        = _gpuEnabled    ? 1.0 : 0.2;
+            if (RamDetailCard is not null)    RamDetailCard.Opacity    = _ramEnabled    ? 1.0 : 0.35;
+            if (CpuDetailCard is not null)    CpuDetailCard.Opacity    = _cpuEnabled    ? 1.0 : 0.35;
+            if (GpuDetailCard is not null)    GpuDetailCard.Opacity    = _gpuEnabled    ? 1.0 : 0.35;
+        }
+        catch { /* 무시 */ }
+    }
+}

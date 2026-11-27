@@ -1,0 +1,47 @@
+<UserControl x:Class="OptiCore.UI.Views.Controls.CircularGaugeControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             MinWidth="90" MinHeight="90">
+    <Viewbox Stretch="Uniform">
+        <Grid Width="120" Height="120">
+            <Ellipse Width="100" Height="100"
+                     Stroke="{DynamicResource DisabledBgBrush}"
+                     StrokeThickness="10"
+                     Fill="Transparent"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+
+            <Path x:Name="ArcPath"
+                  Stroke="{DynamicResource AccentBrush}"
+                  StrokeThickness="10"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round">
+                <Path.Data>
+                    <PathGeometry>
+                        <PathFigure x:Name="ArcFigure" StartPoint="60,10" IsClosed="False">
+                            <ArcSegment x:Name="ArcSeg"
+                                        Point="60,10"
+                                        Size="50,50"
+                                        IsLargeArc="False"
+                                        SweepDirection="Clockwise" />
+                        </PathFigure>
+                    </PathGeometry>
+                </Path.Data>
+            </Path>
+
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock x:Name="ValueText"
+                           Text="0%"
+                           FontSize="22" FontWeight="Bold"
+                           Foreground="{DynamicResource AccentTextBrush}"
+                           HorizontalAlignment="Center" />
+                <TextBlock x:Name="TitleText"
+                           Text=""
+                           FontSize="11"
+                           Foreground="{DynamicResource SubtextBrush}"
+                           HorizontalAlignment="Center"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+        </Grid>
+    </Viewbox>
+</UserControl>

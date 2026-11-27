@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="OptiCore.Core/OptiCore.Core.csproj" />
+  <Project Path="OptiCore.Models/OptiCore.Models.csproj" />
+  <Project Path="OptiCore.Services/OptiCore.Services.csproj" />
+  <Project Path="OptiCore.UI/OptiCore.UI.csproj" />
+</Solution>

@@ -509,16 +509,67 @@
                                 <TextBlock Text="정리 가능 용량: " FontSize="12.5" Foreground="#FFA1A1AA"/>
                                 <TextBlock x:Name="TxtCleanableSummary" Text="분석 대기 중" FontSize="13" FontWeight="Bold" Foreground="#FF60A5FA"/>
                             </StackPanel>
-                            <TextBlock x:Name="TxtCleanStatusDetail" Text="[정리 항목 분석]을 누르면 안전하게 회수 가능한 용량을 계산합니다." FontSize="11" Foreground="#FF71717A" Margin="0,2,0,0"/>
+                            <TextBlock x:Name="TxtCleanStatusDetail" Text="[정리 항목 분석]을 누르면 안전하게 회수 가능한 용량을 계산합니다." FontSize="11" Foreground="#FF71717A" TextWrapping="Wrap" Margin="0,2,14,0"/>
                         </StackPanel>
 
-                        <Button Grid.Column="1" x:Name="BtnExecuteCleanDisk" Style="{StaticResource PrimaryActionBtnStyle}"
-                                Click="OnExecuteCleanDiskClick">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{DynamicResource IconActionDelete}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="안전 정리 실행" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="BtnOpenVaultFolder" Click="OnOpenVaultFolderClick"
+                                    ToolTip="보관 폴더(%LocalAppData%\OptiCore\.vault)에 격리된 파일을 원위치 복원하거나 영구 삭제합니다."
+                                    Margin="0,0,6,0" Padding="11,7" Foreground="#FFE4E4E7"
+                                    FontSize="12" FontWeight="SemiBold" Cursor="Hand">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" Background="#FF27272A" BorderBrush="#FF3F3F46"
+                                                BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#FF3F3F46"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF60A5FA"/>
+                                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{DynamicResource IconActionFolder}" Fill="#FF38BDF8" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="보관 폴더 관리" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="BtnOpenDuplicateCleaner" Click="OnOpenDuplicateCleanerClick"
+                                    Margin="0,0,8,0" Padding="13,7" Foreground="#FFE4E4E7"
+                                    FontSize="12" FontWeight="SemiBold" Cursor="Hand">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" Background="#FF27272A" BorderBrush="#FF3F3F46"
+                                                BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#FF3F3F46"/>
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF60A5FA"/>
+                                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{DynamicResource IconActionSearch}" Fill="#FF38BDF8" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="중복 파일 정밀 분석" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="BtnExecuteCleanDisk" Style="{StaticResource PrimaryActionBtnStyle}"
+                                    Click="OnExecuteCleanDiskClick">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{DynamicResource IconActionDelete}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="안전 정리 실행" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </Grid>
                 </Grid>
             </Border>

@@ -1,3 +1,4 @@
+using OptiCore.Services.Hotkey;
 using OptiCore.UI.Views.Rebuild.Tabs;
 using System.Windows.Interop;
 using System.Diagnostics;
@@ -148,6 +149,9 @@ namespace OptiCore.UI.Views.Rebuild
         private NOTIFYICONDATA _trayData;
         private bool _isTrayCreated = false;
         private bool _isExplicitExit = false;
+        private IntPtr _windowHandle = IntPtr.Zero;
+        private readonly GlobalHotkeyService _hotkeyService = new();
+        private int _hotkeyTrimRunning = 0;
 
         protected override void OnSourceInitialized(EventArgs e)
         {
@@ -155,13 +159,33 @@ namespace OptiCore.UI.Views.Rebuild
             if (PresentationSource.FromVisual(this) is HwndSource source)
             {
                 source.AddHook(WndProc);
+                _windowHandle = source.Handle;
+                Loaded += (_, _) => ApplyGlobalHotkeys(showFeedback: false);
                 InitTrayIcon(source.Handle);
+                AppSettingsManager.GlobalHotkeysChanged += OnGlobalHotkeysSettingChanged;
+                ApplyGlobalHotkeys(showFeedback: false);
             }
         }
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             const int WM_TRAYICON = 0x8001;
+            if (msg == GlobalHotkeyService.WmHotkey)
+            {
+                var action = _hotkeyService.ParseMessage(msg, wParam);
+                if (action == GlobalHotkeyAction.ToggleMainWindow)
+                {
+                    ToggleWindowFromHotkey();
+                    handled = true;
+                    return IntPtr.Zero;
+                }
+                if (action == GlobalHotkeyAction.TrimMemoryNow)
+                {
+                    Dispatcher.BeginInvoke(() => _ = ExecuteHotkeyMemoryTrimAsync());
+                    handled = true;
+                    return IntPtr.Zero;
+                }
+            }
             if (msg == WM_TRAYICON)
             {
                 int mouseMsg = (short)lParam;
@@ -291,6 +315,156 @@ namespace OptiCore.UI.Views.Rebuild
             cm.Items.Add(miExit);
 
             cm.IsOpen = true;
+        }
+
+        [DllImport("psapi.dll")]
+        private static extern int HotkeyEmptyWorkingSet(IntPtr hwProc);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        private class HOTKEY_MEMORYSTATUSEX
+        {
+            public uint dwLength;
+            public uint dwMemoryLoad;
+            public ulong ullTotalPhys;
+            public ulong ullAvailPhys;
+            public ulong ullTotalPageFile;
+            public ulong ullAvailPageFile;
+            public ulong ullTotalVirtual;
+            public ulong ullAvailVirtual;
+            public ulong ullAvailExtendedVirtual;
+            public HOTKEY_MEMORYSTATUSEX() { dwLength = (uint)Marshal.SizeOf(typeof(HOTKEY_MEMORYSTATUSEX)); }
+        }
+
+        [return: MarshalAs(UnmanagedType.Bool)]
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        private static extern bool GlobalMemoryStatusEx([In, Out] HOTKEY_MEMORYSTATUSEX lpBuffer);
+
+        private void OnGlobalHotkeysSettingChanged()
+        {
+            Dispatcher.BeginInvoke(() => ApplyGlobalHotkeys(showFeedback: false));
+        }
+
+        public void SetHotkeyRecordingPaused(bool paused)
+        {
+            if (_windowHandle == IntPtr.Zero) return;
+            if (paused)
+            {
+                _hotkeyService.UnregisterAll();
+            }
+            else
+            {
+                ApplyGlobalHotkeys(showFeedback: false);
+            }
+        }
+
+        private void ApplyGlobalHotkeys(bool showFeedback)
+        {
+            if (_windowHandle == IntPtr.Zero) return;
+
+            var cur = AppSettingsManager.Current;
+            var config = new GlobalHotkeyConfig
+            {
+                MasterEnabled = cur.EnableGlobalHotkeys,
+                ToggleWindowEnabled = cur.HotkeyToggleWindowEnabled,
+                ToggleWindowModifiers = cur.HotkeyToggleWindowModifiers,
+                ToggleWindowVk = cur.HotkeyToggleWindowVk,
+                ToggleWindowDisplay = cur.HotkeyToggleWindowDisplay,
+                TrimMemoryEnabled = cur.HotkeyTrimMemoryEnabled,
+                TrimMemoryModifiers = cur.HotkeyTrimMemoryModifiers,
+                TrimMemoryVk = cur.HotkeyTrimMemoryVk,
+                TrimMemoryDisplay = cur.HotkeyTrimMemoryDisplay
+            };
+
+            if (config.MasterEnabled)
+            {
+                var res = _hotkeyService.RegisterAll(_windowHandle, config);
+                if (res.HasConflict && !string.IsNullOrEmpty(res.ConflictMessage))
+                {
+                    ShowToast(res.ConflictMessage, ToastType.Warning);
+                }
+                else if (showFeedback)
+                {
+                    ShowToast("인게임 전역 단축키가 활성화되었습니다.", ToastType.Success);
+                }
+            }
+            else
+            {
+                _hotkeyService.UnregisterAll();
+                if (showFeedback)
+                {
+                    ShowToast("인게임 전역 단축키가 비활성화되어 OS 키 점유를 반환했습니다.", ToastType.Info);
+                }
+            }
+        }
+
+        private void ToggleWindowFromHotkey()
+        {
+            if (!IsVisible || WindowState == WindowState.Minimized || !IsActive)
+            {
+                RestoreFromTray();
+                Topmost = true;
+                Topmost = false;
+                Activate();
+                Focus();
+            }
+            else
+            {
+                Hide();
+            }
+        }
+
+        private async System.Threading.Tasks.Task ExecuteHotkeyMemoryTrimAsync()
+        {
+            if (System.Threading.Interlocked.Exchange(ref _hotkeyTrimRunning, 1) == 1) return;
+
+            try
+            {
+                var before = new HOTKEY_MEMORYSTATUSEX();
+                ulong availBefore = GlobalMemoryStatusEx(before) ? before.ullAvailPhys : 0;
+
+                int trimmedCount = await System.Threading.Tasks.Task.Run(() =>
+                {
+                    int count = 0;
+                    int selfPid = System.Diagnostics.Process.GetCurrentProcess().Id;
+                    foreach (var proc in System.Diagnostics.Process.GetProcesses())
+                    {
+                        try
+                        {
+                            if (proc.Id == selfPid || proc.Id <= 4) continue;
+                            if (HotkeyEmptyWorkingSet(proc.Handle) != 0) count++;
+                        }
+                        catch { }
+                        finally { proc.Dispose(); }
+                    }
+                    return count;
+                });
+
+                var after = new HOTKEY_MEMORYSTATUSEX();
+                ulong availAfter = GlobalMemoryStatusEx(after) ? after.ullAvailPhys : availBefore;
+                double freedMb = availAfter > availBefore
+                    ? (availAfter - availBefore) / (1024.0 * 1024.0)
+                    : 0.0;
+
+                string msg = freedMb >= 1.0
+                    ? $"[단축키] 스마트 메모리 회수 완료 ({trimmedCount}개 프로세스 · 약 {freedMb:F0} MB 확보)"
+                    : $"[단축키] 스마트 메모리 회수 완료 ({trimmedCount}개 프로세스 워킹셋 정리)";
+                ShowToast(msg, ToastType.Success);
+            }
+            catch (Exception ex)
+            {
+                ShowToast($"단축키 메모리 회수 실패: {ex.Message}", ToastType.Error);
+            }
+            finally
+            {
+                System.Threading.Interlocked.Exchange(ref _hotkeyTrimRunning, 0);
+            }
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _hotkeyService.Dispose();
+            AppSettingsManager.GlobalHotkeysChanged -= OnGlobalHotkeysSettingChanged;
+            base.OnClosed(e);
         }
 
         protected override void OnClosing(CancelEventArgs e)

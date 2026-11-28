@@ -1,3 +1,5 @@
+using OptiCore.Services.System;
+using OptiCore.UI.Views.Rebuild.Modals;
 using OptiCore.UI.Views.Rebuild;
 using System;
 using System.Collections.Generic;
@@ -486,8 +488,28 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             }
         }
 
+        private void OnOpenVaultFolderClick(object sender, RoutedEventArgs e)
+        {
+            var modal = new VaultManagerModalWindow
+            {
+                Owner = Window.GetWindow(this)
+            };
+            modal.ShowDialog();
+        }
+
+        private void OnOpenDuplicateCleanerClick(object sender, RoutedEventArgs e)
+        {
+            var modal = new DuplicateCleanerModalWindow
+            {
+                Owner = Window.GetWindow(this)
+            };
+            modal.ShowDialog();
+        }
+
         private async void OnExecuteCleanDiskClick(object sender, RoutedEventArgs e)
         {
+            var restoreResult = await SystemRestorePointService.CreateSafeCleanupSnapshotAsync("OptiCore Safe Cleanup Snapshot");
+            MainWindowV2.Instance?.ShowToast(restoreResult.Message, restoreResult.Success ? ToastType.Success : ToastType.Info);
             bool chkWin = ChkWindowsTemp.IsChecked == true;
             bool chkUser = ChkUserTemp.IsChecked == true;
             bool chkDumps = ChkErrorDumps.IsChecked == true;

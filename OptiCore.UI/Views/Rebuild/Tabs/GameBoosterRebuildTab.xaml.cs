@@ -369,19 +369,11 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
 
         private void OnRestoreNotificationsClick(object sender, RoutedEventArgs e)
         {
-            var confirmDialog = new DarkConfirmModalWindow(
-                title: "알림 차단 목록 복원",
-                message: "실수로 차단된 게임 감지 알림을 초기화하여 다시 정상 수신하시겠습니까?\n이 작업은 즉시 적용됩니다.",
-                confirmButtonText: "복원 실행"
-            )
+            var modal = new SuppressedNotificationModalWindow
             {
                 Owner = Window.GetWindow(this)
             };
-
-            if (confirmDialog.ShowDialog() == true)
-            {
-                MainWindowV2.Instance?.ShowToast("Windows 알림 방해 금지 정책이 기본 상태로 복원되었습니다.", ToastType.Info);
-            }
+            modal.ShowDialog();
         }
 
         private void OnOpenGameFolderClick(object sender, RoutedEventArgs e)

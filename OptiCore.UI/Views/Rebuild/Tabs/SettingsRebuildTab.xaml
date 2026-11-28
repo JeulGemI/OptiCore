@@ -344,7 +344,8 @@
                 <RowDefinition Height="Auto"/> <!-- Row 2: [카드 2] 트레이 컨텍스트 및 게이밍 알림 -->
                 <RowDefinition Height="Auto"/> <!-- Row 3: [카드 3] 테마 및 하드웨어 모니터링 -->
                 <RowDefinition Height="Auto"/> <!-- Row 4: [카드 4] 버전 및 개발 정보 -->
-                <RowDefinition Height="Auto"/> <!-- Row 5: [카드 5] 데이터 및 설정 초기화 -->
+                <RowDefinition Height="Auto"/> <!-- Row 5: [카드 5] 버전 및 개발 정보 -->
+                <RowDefinition Height="Auto"/> <!-- Row 6: [카드 6] 데이터 및 설정 초기화 -->
             </Grid.RowDefinitions>
 
             <!-- [Row 0] 상단 헤더 -->
@@ -487,10 +488,128 @@
                 </StackPanel>
             </Border>
 
+                                    <!-- ========================================================================= -->
+            <!-- [카드 3] 인게임 전역 단축키 (Win32 RegisterHotKey + 커스터마이징)           -->
+            <!-- ========================================================================= -->
+            <Border Grid.Row="3" Style="{StaticResource FixedCardBorder}" Padding="20" Margin="0,0,0,14">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="인게임 전역 단축키" FontSize="15" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                                <Border Background="#FF102A43" BorderBrush="#FF38BDF8" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Win32 Global Hotkey" FontSize="10" FontWeight="SemiBold" Foreground="#FF38BDF8"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="단축키 칸을 클릭해 원하는 키를 순서대로 입력한 뒤 Enter로 저장, Esc로 취소할 수 있습니다." FontSize="11" Foreground="#FFA1A1AA" Margin="0,3,0,0"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="전역 단축키 사용" FontSize="12" FontWeight="SemiBold" Foreground="#FFE4E4E7" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <ToggleButton x:Name="ToggleGlobalHotkeys" Style="{StaticResource DarkToggleSwitchStyle}"
+                                          IsChecked="True" Click="OnToggleGlobalHotkeysClick"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="#FF232328" Margin="0,0,0,12"/>
+
+                                                            <Grid x:Name="GridHotkeyCards">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- 단축키 1: 메인 창 토글 -->
+                        <Border x:Name="CardHotkeyWindow" Grid.Column="0"
+                                Background="#FF111114" BorderBrush="#FF27272A" BorderThickness="1"
+                                CornerRadius="6" Padding="14,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="메인 창 띄우기 / 숨기기" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFFFFFFF"/>
+                                        <TextBlock Text="백그라운드 복원 및 트레이 숨김 토글" FontSize="10.5" Foreground="#FF71717A" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="ToggleHotkeyWindow" Style="{StaticResource DarkToggleSwitchStyle}"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                  IsChecked="True" Click="OnToggleHotkeyWindowClick"/>
+                                </Grid>
+
+                                <Border x:Name="BdHotkeyWindow" Background="#FF18181B" BorderBrush="#FF3F3F46" BorderThickness="1"
+                                        CornerRadius="6" Padding="12,8" Cursor="Hand" Focusable="True"
+                                        PreviewMouseLeftButtonDown="OnHotkeyWindowBoxClick"
+                                        PreviewKeyDown="OnHotkeyBoxPreviewKeyDown"
+                                        LostKeyboardFocus="OnHotkeyBoxLostFocus"
+                                        ToolTip="클릭 후 원하는 키 조합 입력 (Enter: 저장 / Esc: 취소)">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="TxtHotkeyWindow" Grid.Column="0" Text="Ctrl + Shift + O"
+                                                   FontSize="11.5" FontWeight="Bold" Foreground="#FF60A5FA"
+                                                   TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtHotkeyWindowHint" Grid.Column="1" Text="클릭하여 변경"
+                                                   FontSize="10" Foreground="#FF71717A" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Text="단축키 기본값 : Ctrl + Shift + O"
+                                           FontSize="10" Foreground="#FF71717A" Margin="2,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 단축키 2: 스마트 메모리 즉시 회수 -->
+                        <Border x:Name="CardHotkeyMemory" Grid.Column="2"
+                                Background="#FF111114" BorderBrush="#FF27272A" BorderThickness="1"
+                                CornerRadius="6" Padding="14,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="스마트 메모리 즉시 비우기" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFFFFFFF"/>
+                                        <TextBlock Text="인게임 무중단 워킹셋 회수 + 토스트 안내" FontSize="10.5" Foreground="#FF71717A" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="ToggleHotkeyMemory" Style="{StaticResource DarkToggleSwitchStyle}"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                  IsChecked="True" Click="OnToggleHotkeyMemoryClick"/>
+                                </Grid>
+
+                                <Border x:Name="BdHotkeyMemory" Background="#FF18181B" BorderBrush="#FF3F3F46" BorderThickness="1"
+                                        CornerRadius="6" Padding="12,8" Cursor="Hand" Focusable="True"
+                                        PreviewMouseLeftButtonDown="OnHotkeyMemoryBoxClick"
+                                        PreviewKeyDown="OnHotkeyBoxPreviewKeyDown"
+                                        LostKeyboardFocus="OnHotkeyBoxLostFocus"
+                                        ToolTip="클릭 후 원하는 키 조합 입력 (Enter: 저장 / Esc: 취소)">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="TxtHotkeyMemory" Grid.Column="0" Text="Ctrl + Shift + M"
+                                                   FontSize="11.5" FontWeight="Bold" Foreground="#FF34D399"
+                                                   TextTrimming="CharacterEllipsis" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="TxtHotkeyMemoryHint" Grid.Column="1" Text="클릭하여 변경"
+                                                   FontSize="10" Foreground="#FF71717A" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+
+                                <TextBlock Text="단축키 기본값 : Ctrl + Shift + M"
+                                           FontSize="10" Foreground="#FF71717A" Margin="2,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <!-- ========================================================================= -->
             <!-- [카드 3] 테마 및 하드웨어 모니터링 환경                                   -->
             <!-- ========================================================================= -->
-            <Border Grid.Row="3" Style="{StaticResource FixedCardBorder}" Padding="20" Margin="0,0,0,14">
+            <Border Grid.Row="4" Style="{StaticResource FixedCardBorder}" Padding="20" Margin="0,0,0,14">
                 <StackPanel>
                     <TextBlock Text="테마 및 하드웨어 모니터링 환경" FontSize="15" FontWeight="Bold" Foreground="#FFFFFFFF"/>
                     <TextBlock Text="OptiCore 비주얼 스타일과 1번 대시보드의 하드웨어 샘플링 갱신 간격을 조절합니다." FontSize="11" Foreground="#FFA1A1AA" Margin="0,3,0,14"/>
@@ -570,7 +689,7 @@
             <!-- ========================================================================= -->
             <!-- [카드 4] 버전 및 개발 정보 (크레딧 & 패치노트 모달 연동 완결)               -->
             <!-- ========================================================================= -->
-            <Border Grid.Row="4" Style="{StaticResource FixedCardBorder}" Padding="20" Margin="0,0,0,16">
+            <Border Grid.Row="5" Style="{StaticResource FixedCardBorder}" Padding="20" Margin="0,0,0,16">
                 <StackPanel>
                     <!-- 1단: 버전 및 업데이트 확인 헤더 라인 -->
                     <Grid>
@@ -578,7 +697,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="OptiCore v1.3.6.0 (Build 20261125)" FontSize="16" FontWeight="Bold" Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="0" Text="OptiCore v1.3.6.1 (Build 20261128)" FontSize="16" FontWeight="Bold" Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
                         <Button Grid.Column="1" Content="최신 버전 확인" Width="110" Height="28"
                                 Style="{StaticResource CheckUpdateActionBtnStyle}" Click="OnCheckUpdateClick"/>
                     </Grid>
@@ -609,7 +728,7 @@
             <!-- ========================================================================= -->
             <!-- [카드 5] 데이터 및 설정 초기화                                           -->
             <!-- ========================================================================= -->
-            <Border Grid.Row="5" Style="{StaticResource FixedCardBorder}" Padding="20">
+            <Border Grid.Row="6" Style="{StaticResource FixedCardBorder}" Padding="20">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>

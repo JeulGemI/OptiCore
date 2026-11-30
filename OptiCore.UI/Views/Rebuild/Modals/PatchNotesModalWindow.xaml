@@ -22,10 +22,10 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Thumb}">
-                        <Border x:Name="ThumbBorder" Background="#FF2E2E33" CornerRadius="4"/>
+                        <Border x:Name="ThumbBorder" Background="{DynamicResource ThemeScrollThumb}" CornerRadius="4"/>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF3F3F46"/>
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="{DynamicResource ThemeScrollThumbHover}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -34,7 +34,7 @@
         </Style>
 
         <Style TargetType="{x:Type ScrollBar}">
-            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgSubtle}"/>
             <Setter Property="Width" Value="8"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -53,10 +53,10 @@
 
         <!-- OptiCore 표준 세컨더리 닫기 버튼 스타일 -->
         <Style x:Key="PatchNotesCloseBtnStyle" TargetType="Button">
-            <Setter Property="Background" Value="#FF27272A"/>
-            <Setter Property="BorderBrush" Value="#FF3F3F46"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderStrong}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Foreground" Value="#FFA1A1AA"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextSecondary}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -71,12 +71,13 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF3F3F46"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeAccentSoftBg}"/>
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="#FF52525B"/>
-                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
-                            </Trigger>
+                                <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
+                            
+</Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF1E1E24"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeBgHover}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -86,7 +87,7 @@
     </Window.Resources>
 
     <!-- 최외곽 Border: 배경 #18181B, 테두리 #2E2E33, 라운딩 8px, 패딩 20 -->
-    <Border Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="8" Padding="20,18,20,18">
+    <Border Background="{DynamicResource ThemeBgCard}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="8" Padding="20,18,20,18">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/> <!-- Row 0: 타이틀 헤더 -->
@@ -96,11 +97,11 @@
 
             <!-- 헤더 영역 (우상단 중복 X 제거) -->
             <Grid Grid.Row="0" Margin="0,0,0,12">
-                <TextBlock Text="OptiCore 변경 이력 (Release History)" FontSize="16" FontWeight="Bold" Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                <TextBlock Text="OptiCore 변경 이력 (Release History)" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}" VerticalAlignment="Center"/>
             </Grid>
 
             <!-- 본문 뷰포트 (Row 1 유연 확장) -->
-            <Border Grid.Row="1" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6" MinHeight="380">
+            <Border Grid.Row="1" Background="{DynamicResource ThemeBgSubtle}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="6" MinHeight="380">
                 <TextBox x:Name="TxtPatchNotes"
                          IsReadOnly="True"
                          TextWrapping="Wrap"
@@ -109,7 +110,7 @@
                          Background="Transparent"
                          BorderThickness="0"
                          Padding="14,12"
-                         Foreground="#FFE4E4E7"
+                         Foreground="{DynamicResource ThemeTextBody}"
                          FontFamily="Consolas, Segoe UI Mono, Malgun Gothic"
                          FontSize="12"
                          Cursor="Arrow"
@@ -123,7 +124,7 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="GitHub: https://github.com/JeulGemI/OptiCore" FontSize="11" Foreground="#FF71717A" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="0" Text="GitHub: https://github.com/JeulGemI/OptiCore" FontSize="11" Foreground="{DynamicResource ThemeTextMuted}" VerticalAlignment="Center"/>
                 <Button Grid.Column="1" Content="닫기" Width="84" Height="30"
                         Style="{StaticResource PatchNotesCloseBtnStyle}" Click="OnCloseClick"/>
             </Grid>

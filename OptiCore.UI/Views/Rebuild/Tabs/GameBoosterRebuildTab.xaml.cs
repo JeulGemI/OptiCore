@@ -1,3 +1,5 @@
+using OptiCore.UI.Themes;
+using Microsoft.Win32;
 using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -72,32 +74,10 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                         }
                     }
                 }
-                catch { }
-            }
-            else
-            {
-                // 최초 실행 시 공식 프리셋 2종 등록
-                _games.Add(new GameCardModel
+                catch (Exception ex)
                 {
-                    Name = "VALORANT",
-                    Platform = "Riot",
-                    PlatformBadgeBg = "#FF451A03",
-                    PlatformBadgeFg = "#FFFBBF24",
-                    Subtitle = "Riot 공식 클라이언트 연동",
-                    ExePath = @"C:\Riot Games\Riot Client\RiotClientServices.exe"
-                });
-
-                _games.Add(new GameCardModel
-                {
-                    Name = "A Dance of Fire and Ice",
-                    Platform = "Steam",
-                    PlatformBadgeBg = "#FF1E293B",
-                    PlatformBadgeFg = "#FF60A5FA",
-                    Subtitle = "Steam 공식 런처 연동 (AppID: 977050)",
-                    ExePath = "steam://rungameid/977050"
-                });
-
-                SaveProfiles();
+                    Debug.WriteLine($"[OptiCore] Profile load error: {ex.Message}");
+                }
             }
 
             UpdateCountBadge();
@@ -119,6 +99,10 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
         private void UpdateCountBadge()
         {
             TxtGameCount.Text = $"{_games.Count}개 등록됨";
+            if (EmptyGamesPanel != null)
+                EmptyGamesPanel.Visibility = _games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (GameListScrollViewer != null)
+                GameListScrollViewer.Visibility = _games.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void UpdateRestoreButtonState()
@@ -194,8 +178,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
 
             var rootBorder = new Border
             {
-                Background = new SolidColorBrush(Color.FromRgb(0x18, 0x18, 0x1B)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33)),
+                Background = RebuildThemeManager.GetBrush("ThemeBgCard", "#FF18181B"),
+                BorderBrush = RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(18, 16, 18, 16)
@@ -212,7 +196,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Text = "게임 프로필 삭제",
                 FontSize = 14,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White,
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF"),
                 Margin = new Thickness(0, 0, 0, 8)
             };
             Grid.SetRow(titleBlock, 0);
@@ -223,7 +207,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             {
                 Text = $"정말 '{gameName}' 프로필을 라이브러리에서 삭제하시겠습니까?",
                 FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA)),
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA"),
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -245,7 +229,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Width = 65,
                 Height = 28,
                 Margin = new Thickness(0, 0, 8, 0),
-                Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA)),
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA"),
                 FontSize = 11.5,
                 FontWeight = FontWeights.SemiBold,
                 Cursor = Cursors.Hand
@@ -253,8 +237,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             var cancelTemplate = new ControlTemplate(typeof(Button));
             var cancelBorderFE = new FrameworkElementFactory(typeof(Border), "Bd");
             cancelBorderFE.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
-            cancelBorderFE.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x27, 0x27, 0x2A)));
-            cancelBorderFE.SetValue(Border.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(0x3F, 0x3F, 0x46)));
+            cancelBorderFE.SetValue(Border.BackgroundProperty, RebuildThemeManager.GetBrush("ThemeBgHover", "#FF27272A"));
+            cancelBorderFE.SetValue(Border.BorderBrushProperty, RebuildThemeManager.GetBrush("ThemeBorderStrong", "#FF3F3F46"));
             cancelBorderFE.SetValue(Border.BorderThicknessProperty, new Thickness(1));
 
             var cancelPresenter = new FrameworkElementFactory(typeof(ContentPresenter));
@@ -264,8 +248,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             cancelTemplate.VisualTree = cancelBorderFE;
 
             var cancelHoverTrigger = new Trigger { Property = Button.IsMouseOverProperty, Value = true };
-            cancelHoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x3F, 0x3F, 0x46)), "Bd"));
-            cancelHoverTrigger.Setters.Add(new Setter(Button.ForegroundProperty, Brushes.White));
+            cancelHoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, RebuildThemeManager.GetBrush("ThemeBorderStrong", "#FF3F3F46"), "Bd"));
+            cancelHoverTrigger.Setters.Add(new Setter(Button.ForegroundProperty, RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF")));
             cancelTemplate.Triggers.Add(cancelHoverTrigger);
             cancelBtn.Template = cancelTemplate;
             cancelBtn.Click += (s, ev) => { dialog.DialogResult = false; dialog.Close(); };
@@ -276,7 +260,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Content = "삭제 확인",
                 Width = 75,
                 Height = 28,
-                Foreground = Brushes.White,
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF"),
                 FontSize = 11.5,
                 FontWeight = FontWeights.Bold,
                 Cursor = Cursors.Hand
@@ -362,26 +346,172 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             }
         }
 
-        private void OnAutoScanGamesClick(object sender, RoutedEventArgs e)
+        private async void OnAutoScanGamesClick(object sender, RoutedEventArgs e)
         {
-            MainWindowV2.Instance?.ShowToast("라이브러리 스캔 완료: 2개의 추가 게임 타이틀이 확인되었습니다.", ToastType.Success);
+            var found = await System.Threading.Tasks.Task.Run(ScanInstalledGames);
+
+            int added = 0;
+            foreach (var item in found)
+            {
+                bool exists = _games.Any(g =>
+                    string.Equals(g.Name, item.Name, StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrWhiteSpace(item.ExePath) &&
+                     string.Equals(g.ExePath, item.ExePath, StringComparison.OrdinalIgnoreCase)));
+
+                if (!exists)
+                {
+                    _games.Add(item);
+                    added++;
+                }
+            }
+
+            if (added > 0)
+            {
+                SaveProfiles();
+                UpdateCountBadge();
+                MainWindowV2.Instance?.ShowToast($"게임 자동 스캔 완료: {added}개의 게임을 라이브러리에 추가했습니다.", ToastType.Success);
+            }
+            else
+            {
+                UpdateCountBadge();
+                MainWindowV2.Instance?.ShowToast("스캔 완료: 새로 추가할 게임이 발견되지 않았습니다.", ToastType.Info);
+            }
+        }
+
+        private static System.Collections.Generic.List<GameCardModel> ScanInstalledGames()
+        {
+            var result = new System.Collections.Generic.List<GameCardModel>();
+
+            // 1. Steam 라이브러리 스캔 (appmanifest_*.acf)
+            try
+            {
+                var steamLibs = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using var key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+                string? steamPath = key?.GetValue("SteamPath")?.ToString()?.Replace('/', '\\');
+                if (!string.IsNullOrWhiteSpace(steamPath) && Directory.Exists(steamPath))
+                {
+                    steamLibs.Add(Path.Combine(steamPath, "steamapps"));
+                    string vdf = Path.Combine(steamPath, "steamapps", "libraryfolders.vdf");
+                    if (File.Exists(vdf))
+                    {
+                        foreach (string line in File.ReadAllLines(vdf))
+                        {
+                            var m = System.Text.RegularExpressions.Regex.Match(line, "\"path\"\\s+\"([^\"]+)\"");
+                            if (m.Success)
+                            {
+                                string p = m.Groups[1].Value.Replace(@"\\", @"\");
+                                string apps = Path.Combine(p, "steamapps");
+                                if (Directory.Exists(apps)) steamLibs.Add(apps);
+                            }
+                        }
+                    }
+                }
+
+                foreach (string appsDir in steamLibs)
+                {
+                    if (!Directory.Exists(appsDir)) continue;
+                    foreach (string acf in Directory.EnumerateFiles(appsDir, "appmanifest_*.acf"))
+                    {
+                        try
+                        {
+                            string text = File.ReadAllText(acf);
+                            var mAppId = System.Text.RegularExpressions.Regex.Match(text, "\"appid\"\\s+\"(\\d+)\"");
+                            var mName  = System.Text.RegularExpressions.Regex.Match(text, "\"name\"\\s+\"([^\"]+)\"");
+                            if (!mAppId.Success || !mName.Success) continue;
+
+                            string name = mName.Groups[1].Value.Trim();
+                            string appId = mAppId.Groups[1].Value.Trim();
+                            if (name.Contains("Steamworks", StringComparison.OrdinalIgnoreCase) ||
+                                name.Contains("Proton", StringComparison.OrdinalIgnoreCase) ||
+                                name.Contains("Steam Linux Runtime", StringComparison.OrdinalIgnoreCase))
+                                continue;
+
+                            result.Add(new GameCardModel
+                            {
+                                Name = name,
+                                ExePath = $"steam://rungameid/{appId}",
+                                Platform = "Steam",
+                                PlatformBadgeBg = "#FF1E293B",
+                                PlatformBadgeFg = "#FF60A5FA",
+                                Subtitle = "Steam 라이브러리 자동 감지",
+                                StatusText = "가속 대기 중"
+                            });
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+
+            // 2. Epic Games 매니페스트 스캔
+            try
+            {
+                string epicDir = @"C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests";
+                if (Directory.Exists(epicDir))
+                {
+                    foreach (string file in Directory.EnumerateFiles(epicDir, "*.item"))
+                    {
+                        try
+                        {
+                            using var doc = JsonDocument.Parse(File.ReadAllText(file));
+                            var root = doc.RootElement;
+                            string? name = root.TryGetProperty("DisplayName", out var pName) ? pName.GetString() : null;
+                            string? loc  = root.TryGetProperty("InstallLocation", out var pLoc) ? pLoc.GetString() : null;
+                            string? exe  = root.TryGetProperty("LaunchExecutable", out var pExe) ? pExe.GetString() : null;
+                            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(loc)) continue;
+
+                            string fullExe = !string.IsNullOrWhiteSpace(exe) ? Path.Combine(loc, exe) : loc;
+                            result.Add(new GameCardModel
+                            {
+                                Name = name,
+                                ExePath = fullExe,
+                                Platform = "Epic Games",
+                                PlatformBadgeBg = "#FF27272A",
+                                PlatformBadgeFg = "#FFE4E4E7",
+                                Subtitle = "Epic Games 자동 감지",
+                                StatusText = "가속 대기 중"
+                            });
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+
+            // 3. Riot Games 기본 설치 스캔
+            try
+            {
+                string[] riotGames = { @"C:\Riot Games\VALORANT\live\VALORANT.exe|VALORANT", @"C:\Riot Games\League of Legends\LeagueClient.exe|League of Legends" };
+                foreach (string entry in riotGames)
+                {
+                    var parts = entry.Split('|');
+                    if (File.Exists(parts[0]))
+                    {
+                        result.Add(new GameCardModel
+                        {
+                            Name = parts[1],
+                            ExePath = parts[0],
+                            Platform = "Riot Client",
+                            PlatformBadgeBg = "#FF3F1D2E",
+                            PlatformBadgeFg = "#FFFB7185",
+                            Subtitle = "Riot Client 자동 감지",
+                            StatusText = "가속 대기 중"
+                        });
+                    }
+                }
+            }
+            catch { }
+
+            return result;
         }
 
         private void OnRestoreNotificationsClick(object sender, RoutedEventArgs e)
         {
-            var confirmDialog = new DarkConfirmModalWindow(
-                title: "알림 차단 목록 복원",
-                message: "실수로 차단된 게임 감지 알림을 초기화하여 다시 정상 수신하시겠습니까?\n이 작업은 즉시 적용됩니다.",
-                confirmButtonText: "복원 실행"
-            )
+            var modal = new SuppressedNotificationModalWindow
             {
                 Owner = Window.GetWindow(this)
             };
-
-            if (confirmDialog.ShowDialog() == true)
-            {
-                MainWindowV2.Instance?.ShowToast("Windows 알림 방해 금지 정책이 기본 상태로 복원되었습니다.", ToastType.Info);
-            }
+            modal.ShowDialog();
         }
 
         private void OnOpenGameFolderClick(object sender, RoutedEventArgs e)

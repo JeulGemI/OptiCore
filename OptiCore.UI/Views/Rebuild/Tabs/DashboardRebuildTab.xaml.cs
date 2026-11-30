@@ -1,3 +1,5 @@
+using OptiCore.UI.Themes;
+using OptiCore.UI.Views.Rebuild.Modals;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -48,6 +50,10 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
         private readonly DispatcherTimer _monitorTimer;
         private readonly DispatcherTimer _cooldownTimer;
         private PerformanceCounter? _cpuCounter;
+        private readonly List<PerformanceCounter> _gpuCounters = new();
+        private DateTime _lastGpuCounterRefresh = DateTime.MinValue;
+        private double _latestGpuUsage = 0;
+        private int _gpuSampleRunning = 0;
         private int _cooldownSeconds = 0;
         private int _isTrimmingLock = 0;
         private bool _isSyncingPowerPlan = false;
@@ -81,6 +87,9 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             Loaded += OnTabLoaded;
             Unloaded += OnTabUnloaded;
             ResourceGraphCanvas.SizeChanged += (_, _) => RenderGraphs();
+            FloatingWidgetManager.WidgetStateChanged += OnFloatingWidgetStateChanged;
+            FloatingWidgetManager.RequestStartMonitoring += OnWidgetRequestStartMonitoring;
+            FloatingWidgetManager.RequestCheckStopMonitoring += OnWidgetRequestCheckStopMonitoring;
         }
 
         private async void OnTabLoaded(object sender, RoutedEventArgs e)
@@ -91,18 +100,132 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 RenderGraphs();
                 _monitorTimer.Start();
             }
+            SyncFloatingWidgetButtonState();
             await SyncActivePowerPlanAsync();
         }
 
         private void OnTabUnloaded(object sender, RoutedEventArgs e)
         {
-            _monitorTimer.Stop();
+            if (!FloatingWidgetManager.IsOpen) { _monitorTimer.Stop(); }
+        }
+
+        private void OnToggleFloatingWidgetClick(object sender, RoutedEventArgs e)
+        {
+            if (FloatingWidgetManager.IsOpen && FloatingWidgetManager.IsClickThroughActive)
+            {
+                FloatingWidgetManager.DisableClickThrough();
+                return;
+            }
+            FloatingWidgetManager.Toggle();
+        }
+
+        private void OnFloatingWidgetStateChanged(bool isOpen)
+        {
+            Dispatcher.BeginInvoke(SyncFloatingWidgetButtonState);
+        }
+
+        private void OnWidgetRequestStartMonitoring()
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (!_monitorTimer.IsEnabled)
+                {
+                    UpdateMetrics();
+                    RenderGraphs();
+                    _monitorTimer.Start();
+                }
+                else
+                {
+                    double cpu = _cpuHistory.Count > 0 ? _cpuHistory[^1] : 0;
+                    double ram = _ramHistory.Count > 0 ? _ramHistory[^1] : 0;
+                    double gpu = _gpuHistory.Count > 0 ? _gpuHistory[^1] : 0;
+                    FloatingWidgetManager.PushMetrics(cpu, ram, gpu, _cpuHistory, _ramHistory, _gpuHistory);
+                }
+            });
+        }
+
+        private void OnWidgetRequestCheckStopMonitoring()
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (!IsLoaded && !FloatingWidgetManager.IsOpen && _monitorTimer.IsEnabled)
+                {
+                    _monitorTimer.Stop();
+                }
+            });
+        }
+
+        private void SyncFloatingWidgetButtonState()
+        {
+            bool isOpen = FloatingWidgetManager.IsOpen;
+            DotWidgetState.Fill = new SolidColorBrush(isOpen
+                ? Color.FromRgb(0x38, 0xBD, 0xF8)
+                : Color.FromRgb(0x71, 0x71, 0x7A));
+            TxtWidgetBtnLabel.Text = isOpen ? "플로팅 위젯 ON" : "플로팅 위젯";
         }
 
         private void OnMonitorTick(object? sender, EventArgs e)
         {
             UpdateMetrics();
             RenderGraphs();
+        }
+
+        private void TriggerGpuUsageSampleAsync()
+        {
+            if (System.Threading.Interlocked.Exchange(ref _gpuSampleRunning, 1) == 1) return;
+
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    if (_gpuCounters.Count == 0 || (DateTime.UtcNow - _lastGpuCounterRefresh).TotalSeconds >= 10)
+                    {
+                        foreach (var c in _gpuCounters) { try { c.Dispose(); } catch { } }
+                        _gpuCounters.Clear();
+
+                        if (PerformanceCounterCategory.Exists("GPU Engine"))
+                        {
+                            var cat = new PerformanceCounterCategory("GPU Engine");
+                            foreach (string inst in cat.GetInstanceNames())
+                            {
+                                if (inst.EndsWith("engtype_3D", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    try
+                                    {
+                                        var pc = new PerformanceCounter("GPU Engine", "Utilization Percentage", inst, true);
+                                        _ = pc.NextValue();
+                                        _gpuCounters.Add(pc);
+                                    }
+                                    catch { }
+                                }
+                            }
+                        }
+                        _lastGpuCounterRefresh = DateTime.UtcNow;
+                    }
+                    else
+                    {
+                        float sum = 0f;
+                        for (int i = _gpuCounters.Count - 1; i >= 0; i--)
+                        {
+                            try
+                            {
+                                sum += _gpuCounters[i].NextValue();
+                            }
+                            catch
+                            {
+                                try { _gpuCounters[i].Dispose(); } catch { }
+                                _gpuCounters.RemoveAt(i);
+                            }
+                        }
+                        _latestGpuUsage = Math.Clamp(sum, 0.0, 100.0);
+                    }
+                }
+                catch { }
+                finally
+                {
+                    System.Threading.Interlocked.Exchange(ref _gpuSampleRunning, 0);
+                }
+            });
         }
 
         private void UpdateMetrics()
@@ -129,7 +252,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 usedPhysGb = Math.Max(0, totalPhysGb - availGb);
             }
 
-            double gpuVal = 0;
+            double gpuVal = Math.Clamp(_latestGpuUsage, 0, 100);
+            TriggerGpuUsageSampleAsync();
 
             TxtInlineCpuValue.Text = $"{(int)Math.Round(cpuVal)}%";
             TxtInlineRamValue.Text = $"{(int)Math.Round(ramVal)}% ({usedPhysGb:F1}/{totalPhysGb:F1} GB)";
@@ -138,6 +262,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             PushHistory(_cpuHistory, cpuVal);
             PushHistory(_ramHistory, ramVal);
             PushHistory(_gpuHistory, gpuVal);
+            FloatingWidgetManager.PushMetrics(cpuVal, ramVal, gpuVal, _cpuHistory, _ramHistory, _gpuHistory);
         }
 
         private static void PushHistory(List<double> list, double value)

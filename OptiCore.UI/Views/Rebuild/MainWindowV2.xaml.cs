@@ -1,3 +1,7 @@
+using OptiCore.UI.Themes;
+using Microsoft.Win32;
+using OptiCore.UI.Views.Rebuild.Modals;
+using OptiCore.Services.Hotkey;
 using OptiCore.UI.Views.Rebuild.Tabs;
 using System.Windows.Interop;
 using System.Diagnostics;
@@ -29,7 +33,10 @@ namespace OptiCore.UI.Views.Rebuild
         public MainWindowV2()
         {
             InitializeComponent();
+            RebuildThemeManager.ApplyTheme(AppSettingsManager.Current.SelectedTheme);
+            RebuildThemeManager.ThemeChanged += _ => Dispatcher.BeginInvoke(() => RefreshActiveNavTheme());
             Instance = this;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, () => TryShowStartupBootToast());
 
             _navBorders = new Border[]
             {
@@ -146,8 +153,12 @@ namespace OptiCore.UI.Views.Rebuild
         private static extern bool Shell_NotifyIcon(uint dwMessage, ref NOTIFYICONDATA lpData);
 
         private NOTIFYICONDATA _trayData;
+        private System.Drawing.Icon? _trayIconHandle;
         private bool _isTrayCreated = false;
         private bool _isExplicitExit = false;
+        private IntPtr _windowHandle = IntPtr.Zero;
+        private readonly GlobalHotkeyService _hotkeyService = new();
+        private int _hotkeyTrimRunning = 0;
 
         protected override void OnSourceInitialized(EventArgs e)
         {
@@ -155,13 +166,33 @@ namespace OptiCore.UI.Views.Rebuild
             if (PresentationSource.FromVisual(this) is HwndSource source)
             {
                 source.AddHook(WndProc);
+                _windowHandle = source.Handle;
+                Loaded += (_, _) => { ApplyGlobalHotkeys(showFeedback: false); _ = LoadDynamicHardwareSpecsAsync(); };
                 InitTrayIcon(source.Handle);
+                AppSettingsManager.GlobalHotkeysChanged += OnGlobalHotkeysSettingChanged;
+                ApplyGlobalHotkeys(showFeedback: false);
             }
         }
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             const int WM_TRAYICON = 0x8001;
+            if (msg == GlobalHotkeyService.WmHotkey)
+            {
+                var action = _hotkeyService.ParseMessage(msg, wParam);
+                if (action == GlobalHotkeyAction.ToggleMainWindow)
+                {
+                    ToggleWindowFromHotkey();
+                    handled = true;
+                    return IntPtr.Zero;
+                }
+                if (action == GlobalHotkeyAction.TrimMemoryNow)
+                {
+                    Dispatcher.BeginInvoke(() => _ = ExecuteHotkeyMemoryTrimAsync());
+                    handled = true;
+                    return IntPtr.Zero;
+                }
+            }
             if (msg == WM_TRAYICON)
             {
                 int mouseMsg = (short)lParam;
@@ -200,13 +231,30 @@ namespace OptiCore.UI.Views.Rebuild
         {
             try
             {
-                IntPtr hIcon = IntPtr.Zero;
-                string? exe = Environment.ProcessPath;
-                if (!string.IsNullOrEmpty(exe) && System.IO.File.Exists(exe))
+                _trayIconHandle?.Dispose();
+                _trayIconHandle = null;
+
+                try
                 {
-                    using var ico = System.Drawing.Icon.ExtractAssociatedIcon(exe!);
-                    if (ico != null) hIcon = ico.Handle;
+                    var sri = Application.GetResourceStream(new Uri("pack://application:,,,/Resources/OptiCore_icon_v2.ico"));
+                    if (sri?.Stream != null)
+                    {
+                        using var s = sri.Stream;
+                        _trayIconHandle = new System.Drawing.Icon(s, 16, 16);
+                    }
                 }
+                catch { }
+
+                if (_trayIconHandle == null)
+                {
+                    string? exe = Environment.ProcessPath;
+                    if (!string.IsNullOrEmpty(exe) && System.IO.File.Exists(exe))
+                    {
+                        _trayIconHandle = System.Drawing.Icon.ExtractAssociatedIcon(exe);
+                    }
+                }
+
+                IntPtr hIcon = _trayIconHandle?.Handle ?? IntPtr.Zero;
 
                 _trayData = new NOTIFYICONDATA
                 {
@@ -216,7 +264,7 @@ namespace OptiCore.UI.Views.Rebuild
                     uFlags = 0x00000001 | 0x00000002 | 0x00000004,
                     uCallbackMessage = 0x8001,
                     hIcon = hIcon,
-                    szTip = "OptiCore v1.3.6.0"
+                    szTip = "OptiCore"
                 };
 
                 _isTrayCreated = Shell_NotifyIcon(0, ref _trayData);
@@ -232,6 +280,8 @@ namespace OptiCore.UI.Views.Rebuild
                 {
                     Shell_NotifyIcon(2, ref _trayData);
                     _isTrayCreated = false;
+                    _trayIconHandle?.Dispose();
+                    _trayIconHandle = null;
                 }
                 catch { }
             }
@@ -251,15 +301,15 @@ namespace OptiCore.UI.Views.Rebuild
         {
             var cm = new ContextMenu
             {
-                Background = new SolidColorBrush(Color.FromRgb(0x18, 0x18, 0x1B)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33)),
+                Background = RebuildThemeManager.GetBrush("ThemeBgCard", "#FF18181B"),
+                BorderBrush = RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33"),
                 BorderThickness = new Thickness(1)
             };
 
-            var miOpen = new MenuItem { Header = "창 열기", Foreground = Brushes.White, FontSize = 12 };
+            var miOpen = new MenuItem { Header = "창 열기", Foreground = RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF"), FontSize = 12 };
             miOpen.Click += (s, e) => RestoreFromTray();
 
-            var miTrim = new MenuItem { Header = "원클릭 메모리 최적화", Foreground = new SolidColorBrush(Color.FromRgb(0x60, 0xA5, 0xFA)), FontSize = 12, FontWeight = FontWeights.Bold };
+            var miTrim = new MenuItem { Header = "원클릭 메모리 최적화", Foreground = RebuildThemeManager.GetBrush("ThemeAccentText", "#FF60A5FA"), FontSize = 12, FontWeight = FontWeights.Bold };
             miTrim.Click += (s, e) =>
             {
                 System.Threading.Tasks.Task.Run(() =>
@@ -275,7 +325,7 @@ namespace OptiCore.UI.Views.Rebuild
                 });
             };
 
-            var sep = new Separator { Background = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33)) };
+            var sep = new Separator { Background = RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33") };
 
             var miExit = new MenuItem { Header = "완전 종료", Foreground = new SolidColorBrush(Color.FromRgb(0xFB, 0x71, 0x85)), FontSize = 12 };
             miExit.Click += (s, e) =>
@@ -285,12 +335,445 @@ namespace OptiCore.UI.Views.Rebuild
                 Application.Current.Shutdown();
             };
 
+            var miWidget = new MenuItem
+            {
+                Header = FloatingWidgetManager.IsOpen ? "플로팅 위젯 닫기" : "플로팅 위젯 열기",
+                Foreground = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8)),
+                FontSize = 12
+            };
+            miWidget.Click += (s, e) => FloatingWidgetManager.Toggle();
+
             cm.Items.Add(miOpen);
             cm.Items.Add(miTrim);
+            cm.Items.Add(miWidget);
+
+            if (FloatingWidgetManager.IsOpen && FloatingWidgetManager.IsClickThroughActive)
+            {
+                var miDisableCt = new MenuItem
+                {
+                    Header = "위젯 클릭 투과 해제",
+                    Foreground = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24)),
+                    FontSize = 12,
+                    FontWeight = FontWeights.Bold
+                };
+                miDisableCt.Click += (s, e) => FloatingWidgetManager.DisableClickThrough();
+                cm.Items.Add(miDisableCt);
+            }
             cm.Items.Add(sep);
             cm.Items.Add(miExit);
 
             cm.IsOpen = true;
+        }
+
+        [DllImport("psapi.dll")]
+        private static extern int HotkeyEmptyWorkingSet(IntPtr hwProc);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        private class HOTKEY_MEMORYSTATUSEX
+        {
+            public uint dwLength;
+            public uint dwMemoryLoad;
+            public ulong ullTotalPhys;
+            public ulong ullAvailPhys;
+            public ulong ullTotalPageFile;
+            public ulong ullAvailPageFile;
+            public ulong ullTotalVirtual;
+            public ulong ullAvailVirtual;
+            public ulong ullAvailExtendedVirtual;
+            public HOTKEY_MEMORYSTATUSEX() { dwLength = (uint)Marshal.SizeOf(typeof(HOTKEY_MEMORYSTATUSEX)); }
+        }
+
+        [return: MarshalAs(UnmanagedType.Bool)]
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        private static extern bool GlobalMemoryStatusEx([In, Out] HOTKEY_MEMORYSTATUSEX lpBuffer);
+
+        private async System.Threading.Tasks.Task LoadDynamicHardwareSpecsAsync()
+        {
+            var specs = await System.Threading.Tasks.Task.Run(() =>
+            {
+                string cpuShort = "Unknown CPU";
+                string cpuFull = "Unknown CPU";
+                try
+                {
+                    using var key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+                    string? raw = key?.GetValue("ProcessorNameString")?.ToString()?.Trim();
+                    if (!string.IsNullOrWhiteSpace(raw))
+                    {
+                        cpuFull = System.Text.RegularExpressions.Regex.Replace(raw, @"\s+", " ");
+                        cpuShort = cpuFull
+                            .Replace("6-Core Processor", $"({Environment.ProcessorCount}T)")
+                            .Replace("8-Core Processor", $"({Environment.ProcessorCount}T)")
+                            .Replace("12-Core Processor", $"({Environment.ProcessorCount}T)")
+                            .Replace("16-Core Processor", $"({Environment.ProcessorCount}T)")
+                            .Replace("Processor", "")
+                            .Replace("(R)", "").Replace("(TM)", "").Trim();
+                    }
+                }
+                catch { }
+
+                string ramText = "Unknown RAM";
+                try
+                {
+                    var mem = new HOTKEY_MEMORYSTATUSEX();
+                    if (GlobalMemoryStatusEx(mem))
+                    {
+                        int totalGb = (int)Math.Round(mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0));
+                        ramText = $"{totalGb}GB System RAM";
+                    }
+                }
+                catch { }
+
+                string gpuShort = "Unknown GPU";
+                string gpuFull = "Unknown GPU";
+                try
+                {
+                    using var cls = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+                    if (cls != null)
+                    {
+                        string? bestDesc = null;
+                        long bestVramBytes = 0;
+                        int bestScore = -1;
+
+                        foreach (string sub in cls.GetSubKeyNames())
+                        {
+                            if (sub.Length != 4 || !int.TryParse(sub, out _)) continue;
+                            try
+                            {
+                                using var sk = cls.OpenSubKey(sub);
+                                string? desc = sk?.GetValue("DriverDesc")?.ToString()?.Trim();
+                                if (string.IsNullOrWhiteSpace(desc)) continue;
+                                if (desc.Contains("Basic Display", StringComparison.OrdinalIgnoreCase)) continue;
+
+                                int score = 1;
+                                if (desc.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
+                                    desc.Contains("Radeon RX", StringComparison.OrdinalIgnoreCase) ||
+                                    desc.Contains("RTX", StringComparison.OrdinalIgnoreCase) ||
+                                    desc.Contains("GTX", StringComparison.OrdinalIgnoreCase) ||
+                                    desc.Contains("Arc", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    score = 3;
+                                }
+                                else if (desc.Contains("AMD", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    score = 2;
+                                }
+
+                                long vram = 0;
+                                object? qw = sk?.GetValue("HardwareInformation.qwMemorySize");
+                                if (qw is long lv && lv > 0) vram = lv;
+                                else if (qw is byte[] bq && bq.Length >= 8) vram = BitConverter.ToInt64(bq, 0);
+                                else
+                                {
+                                    object? dw = sk?.GetValue("HardwareInformation.MemorySize");
+                                    if (dw is int iv && iv > 0) vram = iv;
+                                    else if (dw is byte[] bd && bd.Length >= 4) vram = BitConverter.ToUInt32(bd, 0);
+                                }
+
+                                if (score > bestScore || (score == bestScore && vram > bestVramBytes))
+                                {
+                                    bestScore = score;
+                                    bestDesc = desc;
+                                    bestVramBytes = vram;
+                                }
+                            }
+                            catch { }
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(bestDesc))
+                        {
+                            gpuFull = bestDesc;
+                            string shortName = bestDesc.Replace("NVIDIA GeForce ", "NVIDIA ").Replace("AMD Radeon(TM) ", "AMD ");
+                            if (bestVramBytes >= 512L * 1024 * 1024)
+                            {
+                                int vramGb = (int)Math.Round(bestVramBytes / (1024.0 * 1024.0 * 1024.0));
+                                gpuShort = $"{shortName} {vramGb}GB";
+                                gpuFull = $"{bestDesc} ({vramGb}GB VRAM)";
+                            }
+                            else
+                            {
+                                gpuShort = shortName;
+                            }
+                        }
+                    }
+                }
+                catch { }
+
+                return (cpuShort, cpuFull, ramText, gpuShort, gpuFull);
+            });
+
+            Dispatcher.Invoke(() =>
+            {
+                if (TxtSpecCpu != null) { TxtSpecCpu.Text = specs.cpuShort; TxtSpecCpu.ToolTip = specs.cpuFull; }
+                if (TxtSpecRam != null) { TxtSpecRam.Text = specs.ramText; TxtSpecRam.ToolTip = specs.ramText; }
+                if (TxtSpecGpu != null) { TxtSpecGpu.Text = specs.gpuShort; TxtSpecGpu.ToolTip = specs.gpuFull; }
+            });
+        }
+
+        private void RefreshActiveNavTheme()
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(this))
+            {
+                RefreshNavBordersRecursive(child);
+            }
+        }
+
+        private static void RefreshNavBordersRecursive(object? node)
+        {
+            if (node is Border bd && bd.CornerRadius.TopLeft == 6 && Math.Abs(bd.Height - 42) < 0.5 && bd.BorderThickness.Left > 0)
+            {
+                bd.Background = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+                bd.BorderBrush = RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB");
+            }
+            if (node is DependencyObject dep)
+            {
+                foreach (var ch in LogicalTreeHelper.GetChildren(dep))
+                {
+                    RefreshNavBordersRecursive(ch);
+                }
+            }
+        }
+
+        private void RefreshAllVisualThemes()
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(this))
+            {
+                RefreshVisualTreeRecursive(child);
+            }
+        }
+
+        private static void RefreshVisualTreeRecursive(object? node)
+        {
+            if (node is Border bd)
+            {
+                if (bd.CornerRadius.TopLeft == 6 && Math.Abs(bd.Height - 42) < 0.5 && bd.BorderThickness.Left > 0)
+                {
+                    bd.Background = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+                    bd.BorderBrush = RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB");
+                }
+            }
+            else if (node is Button btn)
+            {
+                if (btn.Background is SolidColorBrush bgSb && !IsFixedSemanticColor(bgSb.Color))
+                {
+                    if (IsDarkNeutral(bgSb.Color) || IsLightNeutral(bgSb.Color))
+                    {
+                        btn.Background = RebuildThemeManager.GetBrush("ThemeBgSubtle", "#FF111114");
+                    }
+                    else if (IsAccentNavyOrSky(bgSb.Color))
+                    {
+                        btn.Background = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+                    }
+                }
+                if (btn.Foreground is SolidColorBrush fgSb && !IsFixedSemanticColor(fgSb.Color))
+                {
+                    if (IsNearWhiteOrBlack(fgSb.Color))
+                    {
+                        btn.Foreground = RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF");
+                    }
+                }
+            }
+
+            if (node is DependencyObject dep)
+            {
+                foreach (var ch in LogicalTreeHelper.GetChildren(dep))
+                {
+                    RefreshVisualTreeRecursive(ch);
+                }
+            }
+        }
+
+        private static bool IsFixedSemanticColor(Color c)
+        {
+            return (c.R == 0x25 && c.G == 0x63 && c.B == 0xEB) ||
+                   (c.R == 0x1D && c.G == 0x4E && c.B == 0xD8) ||
+                   (c.R == 0xDC && c.G == 0x26 && c.B == 0x26) ||
+                   (c.R == 0xE1 && c.G == 0x1D && c.B == 0x48) ||
+                   (c.R == 0x99 && c.G == 0x1B && c.B == 0x1B);
+        }
+
+        private static bool IsDarkNeutral(Color c)
+        {
+            int max = Math.Max(c.R, Math.Max(c.G, c.B));
+            int min = Math.Min(c.R, Math.Min(c.G, c.B));
+            return max <= 60 && (max - min) <= 14;
+        }
+
+        private static bool IsLightNeutral(Color c)
+        {
+            int max = Math.Max(c.R, Math.Max(c.G, c.B));
+            int min = Math.Min(c.R, Math.Min(c.G, c.B));
+            return min >= 200 && (max - min) <= 22;
+        }
+
+        private static bool IsAccentNavyOrSky(Color c)
+        {
+            return (c.R == 0x1E && c.G == 0x29 && c.B == 0x3B) ||
+                   (c.R == 0x17 && c.G == 0x25 && c.B == 0x54) ||
+                   (c.R == 0xBF && c.G == 0xDB && c.B == 0xFE) ||
+                   (c.R == 0xDB && c.G == 0xEA && c.B == 0xFE);
+        }
+
+        private static bool IsNearWhiteOrBlack(Color c)
+        {
+            return (c.R >= 240 && c.G >= 240 && c.B >= 240) ||
+                   (c.R <= 25 && c.G <= 25 && c.B <= 25);
+        }
+
+        private static bool _startupBootToastShown = false;
+
+        private static void TryShowStartupBootToast()
+        {
+            if (_startupBootToastShown) return;
+            _startupBootToastShown = true;
+
+            var args = Environment.GetCommandLineArgs();
+            bool isStartupLaunch = false;
+            foreach (var arg in args)
+            {
+                if (string.Equals(arg, "--startup", StringComparison.OrdinalIgnoreCase))
+                {
+                    isStartupLaunch = true;
+                    break;
+                }
+            }
+
+            if (!isStartupLaunch) return;
+
+            var cur = AppSettingsManager.Current;
+            if (!cur.ShowStartupToast) return;
+
+            var toast = new OptiCore.UI.Views.Rebuild.Modals.StartupNotificationWindow(
+                cur.StartupToastPosition,
+                cur.StartupToastDurationSec);
+            toast.Show();
+        }
+        private void OnGlobalHotkeysSettingChanged()
+        {
+            Dispatcher.BeginInvoke(() => ApplyGlobalHotkeys(showFeedback: false));
+        }
+
+        public void SetHotkeyRecordingPaused(bool paused)
+        {
+            if (_windowHandle == IntPtr.Zero) return;
+            if (paused)
+            {
+                _hotkeyService.UnregisterAll();
+            }
+            else
+            {
+                ApplyGlobalHotkeys(showFeedback: false);
+            }
+        }
+
+        private void ApplyGlobalHotkeys(bool showFeedback)
+        {
+            if (_windowHandle == IntPtr.Zero) return;
+
+            var cur = AppSettingsManager.Current;
+            var config = new GlobalHotkeyConfig
+            {
+                MasterEnabled = cur.EnableGlobalHotkeys,
+                ToggleWindowEnabled = cur.HotkeyToggleWindowEnabled,
+                ToggleWindowModifiers = cur.HotkeyToggleWindowModifiers,
+                ToggleWindowVk = cur.HotkeyToggleWindowVk,
+                ToggleWindowDisplay = cur.HotkeyToggleWindowDisplay,
+                TrimMemoryEnabled = cur.HotkeyTrimMemoryEnabled,
+                TrimMemoryModifiers = cur.HotkeyTrimMemoryModifiers,
+                TrimMemoryVk = cur.HotkeyTrimMemoryVk,
+                TrimMemoryDisplay = cur.HotkeyTrimMemoryDisplay
+            };
+
+            if (config.MasterEnabled)
+            {
+                var res = _hotkeyService.RegisterAll(_windowHandle, config);
+                if (res.HasConflict && !string.IsNullOrEmpty(res.ConflictMessage))
+                {
+                    ShowToast(res.ConflictMessage, ToastType.Warning);
+                }
+                else if (showFeedback)
+                {
+                    ShowToast("인게임 전역 단축키가 활성화되었습니다.", ToastType.Success);
+                }
+            }
+            else
+            {
+                _hotkeyService.UnregisterAll();
+                if (showFeedback)
+                {
+                    ShowToast("인게임 전역 단축키가 비활성화되어 OS 키 점유를 반환했습니다.", ToastType.Info);
+                }
+            }
+        }
+
+        private void ToggleWindowFromHotkey()
+        {
+            if (!IsVisible || WindowState == WindowState.Minimized || !IsActive)
+            {
+                RestoreFromTray();
+                Topmost = true;
+                Topmost = false;
+                Activate();
+                Focus();
+            }
+            else
+            {
+                Hide();
+            }
+        }
+
+        private async System.Threading.Tasks.Task ExecuteHotkeyMemoryTrimAsync()
+        {
+            if (System.Threading.Interlocked.Exchange(ref _hotkeyTrimRunning, 1) == 1) return;
+
+            try
+            {
+                var before = new HOTKEY_MEMORYSTATUSEX();
+                ulong availBefore = GlobalMemoryStatusEx(before) ? before.ullAvailPhys : 0;
+
+                int trimmedCount = await System.Threading.Tasks.Task.Run(() =>
+                {
+                    int count = 0;
+                    int selfPid = System.Diagnostics.Process.GetCurrentProcess().Id;
+                    foreach (var proc in System.Diagnostics.Process.GetProcesses())
+                    {
+                        try
+                        {
+                            if (proc.Id == selfPid || proc.Id <= 4) continue;
+                            if (HotkeyEmptyWorkingSet(proc.Handle) != 0) count++;
+                        }
+                        catch { }
+                        finally { proc.Dispose(); }
+                    }
+                    return count;
+                });
+
+                var after = new HOTKEY_MEMORYSTATUSEX();
+                ulong availAfter = GlobalMemoryStatusEx(after) ? after.ullAvailPhys : availBefore;
+                double freedMb = availAfter > availBefore
+                    ? (availAfter - availBefore) / (1024.0 * 1024.0)
+                    : 0.0;
+
+                string msg = freedMb >= 1.0
+                    ? $"[단축키] 스마트 메모리 회수 완료 ({trimmedCount}개 프로세스 · 약 {freedMb:F0} MB 확보)"
+                    : $"[단축키] 스마트 메모리 회수 완료 ({trimmedCount}개 프로세스 워킹셋 정리)";
+                ShowToast(msg, ToastType.Success);
+            }
+            catch (Exception ex)
+            {
+                ShowToast($"단축키 메모리 회수 실패: {ex.Message}", ToastType.Error);
+            }
+            finally
+            {
+                System.Threading.Interlocked.Exchange(ref _hotkeyTrimRunning, 0);
+            }
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            FloatingWidgetManager.CloseWidget(showToast: false);
+            _hotkeyService.Dispose();
+            AppSettingsManager.GlobalHotkeysChanged -= OnGlobalHotkeysSettingChanged;
+            base.OnClosed(e);
         }
 
         protected override void OnClosing(CancelEventArgs e)
@@ -353,7 +836,7 @@ namespace OptiCore.UI.Views.Rebuild
 
                 var border = new System.Windows.Controls.Border
                 {
-                    Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x18, 0x18, 0x1B)),
+                    Background = RebuildThemeManager.GetBrush("ThemeBgCard", "#FF18181B"),
                     BorderBrush = new System.Windows.Media.SolidColorBrush(accentColor),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(8),
@@ -381,7 +864,7 @@ namespace OptiCore.UI.Views.Rebuild
                     Text = message,
                     FontSize = 12,
                     FontWeight = FontWeights.SemiBold,
-                    Foreground = System.Windows.Media.Brushes.White,
+                    Foreground = OptiCore.UI.Themes.RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF"),
                     TextWrapping = TextWrapping.Wrap,
                     VerticalAlignment = VerticalAlignment.Center
                 };

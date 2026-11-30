@@ -1,3 +1,5 @@
+using OptiCore.UI.Themes;
+using OptiCore.UI.Views.Rebuild;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -19,6 +21,19 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
         public int ToastDurationSec { get; set; } = 6;
         public int SelectedTheme { get; set; } = 0; // 0: OLED, 1: Gray, 2: Light
         public int HardwareSamplingIntervalSec { get; set; } = 2;
+        public bool EnableGlobalHotkeys { get; set; } = true;
+        public bool HotkeyToggleWindowEnabled { get; set; } = true;
+        public uint HotkeyToggleWindowModifiers { get; set; } = 0x0002 | 0x0004;
+        public uint HotkeyToggleWindowVk { get; set; } = 0x4F;
+        public string HotkeyToggleWindowDisplay { get; set; } = "Ctrl + Shift + O";
+        public bool HotkeyTrimMemoryEnabled { get; set; } = true;
+        public uint HotkeyTrimMemoryModifiers { get; set; } = 0x0002 | 0x0004;
+        public uint HotkeyTrimMemoryVk { get; set; } = 0x4D;
+        public string HotkeyTrimMemoryDisplay { get; set; } = "Ctrl + Shift + M";
+        public bool RunAtWindowsStartup { get; set; } = false;
+        public bool ShowStartupToast { get; set; } = true;
+        public int StartupToastPosition { get; set; } = 0; // 0: BR, 1: TR, 2: BL, 3: TL
+        public int StartupToastDurationSec { get; set; } = 60; // 45~90 (5s step)
     }
 
     public static class AppSettingsManager
@@ -29,6 +44,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
         public static AppSettingsData Current { get; private set; } = new();
 
         public static event Action<int>? SamplingIntervalChanged;
+        public static event Action? GlobalHotkeysChanged;
         public static event Action<int>? StartupModeChanged;
 
         static AppSettingsManager()
@@ -79,6 +95,39 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             Save();
         }
 
+        public static void SetGlobalHotkeysEnabled(bool enabled)
+        {
+            Current.EnableGlobalHotkeys = enabled;
+            Save();
+            GlobalHotkeysChanged?.Invoke();
+        }
+
+        public static void SetHotkeyItemEnabled(bool isWindowToggle, bool enabled)
+        {
+            if (isWindowToggle) Current.HotkeyToggleWindowEnabled = enabled;
+            else Current.HotkeyTrimMemoryEnabled = enabled;
+            Save();
+            GlobalHotkeysChanged?.Invoke();
+        }
+
+        public static void SetHotkeyBinding(bool isWindowToggle, uint modifiers, uint vk, string display)
+        {
+            if (isWindowToggle)
+            {
+                Current.HotkeyToggleWindowModifiers = modifiers;
+                Current.HotkeyToggleWindowVk = vk;
+                Current.HotkeyToggleWindowDisplay = display;
+            }
+            else
+            {
+                Current.HotkeyTrimMemoryModifiers = modifiers;
+                Current.HotkeyTrimMemoryVk = vk;
+                Current.HotkeyTrimMemoryDisplay = display;
+            }
+            Save();
+            GlobalHotkeysChanged?.Invoke();
+        }
+
         public static void SetToastPosition(int position)
         {
             Current.ToastPosition = position;
@@ -91,10 +140,37 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             Save();
         }
 
+        public static void SetRunAtWindowsStartup(bool enabled)
+        {
+            Current.RunAtWindowsStartup = enabled;
+            Save();
+        }
+
+        public static void SetShowStartupToast(bool enabled)
+        {
+            Current.ShowStartupToast = enabled;
+            Save();
+        }
+
+        public static void SetStartupToastPosition(int position)
+        {
+            Current.StartupToastPosition = Math.Clamp(position, 0, 3);
+            Save();
+        }
+
+        public static void SetStartupToastDuration(int durationSec)
+        {
+            int clamped = Math.Clamp(durationSec, 45, 90);
+            clamped = ((clamped - 45 + 2) / 5) * 5 + 45;
+            Current.StartupToastDurationSec = clamped;
+            Save();
+        }
+
         public static void SetTheme(int theme)
         {
             Current.SelectedTheme = theme;
             Save();
+            RebuildThemeManager.ApplyTheme(theme);
         }
 
         public static void SetSamplingInterval(int intervalSec)
@@ -111,6 +187,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             Current.ToastPosition = 0;
             Current.ToastDurationSec = 6;
             Current.SelectedTheme = 0;
+            RebuildThemeManager.ApplyTheme(0);
             Current.HardwareSamplingIntervalSec = 2;
             Save();
             SamplingIntervalChanged?.Invoke(2);
@@ -159,12 +236,15 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             UpdatePolicyButtons(cur.StartupMode);
 
             ToggleToastEnabled.IsChecked = cur.ShowGameBoostToast;
+            SyncHotkeyUiFromSettings();
+            ToggleGlobalHotkeys.IsChecked = cur.EnableGlobalHotkeys;
             ComboToastPosition.SelectedIndex = Math.Clamp(cur.ToastPosition, 0, 3);
             SliderToastDuration.Value = Math.Clamp(cur.ToastDurationSec, 3, 12);
             UpdateDurationIndicator((int)SliderToastDuration.Value);
 
             UpdateThemeButtons(cur.SelectedTheme);
             UpdateSamplingButtons(cur.HardwareSamplingIntervalSec);
+            SyncStartupControlsFromSettings();
         }
 
         #region [카드 1: 실행 및 창 닫기 정책]
@@ -180,17 +260,17 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             {
                 if (i == mode)
                 {
-                    _policyBorders[i].Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
-                    _policyBorders[i].BorderBrush = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+                    _policyBorders[i].Background = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+                    _policyBorders[i].BorderBrush = RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB");
                     _policyBorders[i].BorderThickness = new Thickness(1.5);
-                    _policyTitles[i].Foreground = new SolidColorBrush(Color.FromRgb(0x60, 0xA5, 0xFA));
+                    _policyTitles[i].Foreground = RebuildThemeManager.GetBrush("ThemeAccentText", "#FF60A5FA");
                 }
                 else
                 {
-                    _policyBorders[i].Background = new SolidColorBrush(Color.FromRgb(0x11, 0x11, 0x14));
-                    _policyBorders[i].BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33));
+                    _policyBorders[i].Background = (Application.Current.TryFindResource("ThemeBgSubtle") as Brush ?? RebuildThemeManager.GetBrush("ThemeBgSubtle", "#FF111114"));
+                    _policyBorders[i].BorderBrush = (Application.Current.TryFindResource("ThemeBorderDefault") as Brush ?? RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33"));
                     _policyBorders[i].BorderThickness = new Thickness(1);
-                    _policyTitles[i].Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA));
+                    _policyTitles[i].Foreground = (Application.Current.TryFindResource("ThemeTextSecondary") as Brush ?? RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA"));
                 }
             }
         }
@@ -213,6 +293,99 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             UpdatePolicyButtons(2);
         }
 
+        private void SyncStartupControlsFromSettings()
+        {
+            var cur = AppSettingsManager.Current;
+            bool registered = OptiCore.UI.Helpers.WindowsStartupTaskHelper.IsRegistered();
+            if (cur.RunAtWindowsStartup != registered)
+            {
+                AppSettingsManager.SetRunAtWindowsStartup(registered);
+            }
+
+            ToggleWindowsStartup.IsChecked = registered;
+            TxtStartupTaskStatus.Text = registered ? "자동 실행 ON" : "미등록";
+
+            ToggleStartupToast.IsChecked = cur.ShowStartupToast;
+            ComboStartupToastPosition.SelectedIndex = Math.Clamp(cur.StartupToastPosition, 0, 3);
+
+            int dur = Math.Clamp(cur.StartupToastDurationSec, 45, 90);
+            dur = ((dur - 45 + 2) / 5) * 5 + 45;
+            SliderStartupToastDuration.Value = dur;
+            UpdateStartupDurationIndicator(dur);
+        }
+
+        private async void OnToggleWindowsStartupClick(object sender, RoutedEventArgs e)
+        {
+            bool target = ToggleWindowsStartup.IsChecked == true;
+            ToggleWindowsStartup.IsEnabled = false;
+            try
+            {
+                var result = await System.Threading.Tasks.Task.Run(() =>
+                    OptiCore.UI.Helpers.WindowsStartupTaskHelper.SetStartupEnabled(target));
+
+                if (result.Success)
+                {
+                    AppSettingsManager.SetRunAtWindowsStartup(target);
+                    TxtStartupTaskStatus.Text = target ? "자동 실행 ON" : "미등록";
+                    MainWindowV2.Instance?.ShowToast(
+                        target
+                            ? "OptiCore가 Windows 시작 프로그램(작업 스케줄러)에 등록되었습니다."
+                            : "OptiCore 시작 프로그램 등록이 해제되었습니다.",
+                        target ? ToastType.Success : ToastType.Info);
+                }
+                else
+                {
+                    ToggleWindowsStartup.IsChecked = !target;
+                    MainWindowV2.Instance?.ShowToast($"시작 프로그램 설정 실패: {result.ErrorMessage}", ToastType.Warning);
+                }
+            }
+            finally
+            {
+                ToggleWindowsStartup.IsEnabled = true;
+            }
+        }
+
+        private void OnToggleStartupToastClick(object sender, RoutedEventArgs e)
+        {
+            bool enabled = ToggleStartupToast.IsChecked == true;
+            AppSettingsManager.SetShowStartupToast(enabled);
+        }
+
+        private void OnStartupToastPositionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            AppSettingsManager.SetStartupToastPosition(ComboStartupToastPosition.SelectedIndex);
+        }
+
+        private void OnSliderStartupToastDurationChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            int sec = ((int)Math.Round((e.NewValue - 45.0) / 5.0) * 5) + 45;
+            sec = Math.Clamp(sec, 45, 90);
+            UpdateStartupDurationIndicator(sec);
+            if (!IsLoaded) return;
+            AppSettingsManager.SetStartupToastDuration(sec);
+        }
+
+        private void UpdateStartupDurationIndicator(int seconds)
+        {
+            if (TxtStartupToastDurationIndicator == null) return;
+            int clamped = Math.Clamp(seconds, 45, 90);
+            TxtStartupToastDurationIndicator.Text = clamped switch
+            {
+                60 => "1분 (기본값)",
+                < 60 => $"{clamped}초",
+                _ => $"1분 {clamped - 60}초"
+            };
+        }
+
+        private void OnTestStartupToastClick(object sender, RoutedEventArgs e)
+        {
+            int pos = Math.Clamp(ComboStartupToastPosition.SelectedIndex, 0, 3);
+            int dur = Math.Clamp((int)Math.Round(SliderStartupToastDuration.Value), 45, 90);
+            var toast = new OptiCore.UI.Views.Rebuild.Modals.StartupNotificationWindow(pos, dur);
+            toast.Show();
+        }
+
         #endregion
 
         #region [카드 2: 트레이 및 게이밍 알림]
@@ -222,7 +395,304 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             AppSettingsManager.SetToastEnabled(ToggleToastEnabled.IsChecked == true);
         }
 
-        private void OnToastPositionChanged(object sender, SelectionChangedEventArgs e)
+                        private int _recordingTarget = 0; // 0: 없음, 1: 창 토글, 2: 메모리 회수
+        private readonly List<string> _recordedTokens = new();
+        private uint _recordedModifiers = 0;
+        private uint _recordedVk = 0;
+        private int _recordedMainKeyCount = 0;
+        private DateTime _suppressLostFocusUntil = DateTime.MinValue;
+
+        private void SyncHotkeyUiFromSettings()
+        {
+            var cur = AppSettingsManager.Current;
+            ToggleGlobalHotkeys.IsChecked = cur.EnableGlobalHotkeys;
+            ToggleHotkeyWindow.IsChecked = cur.HotkeyToggleWindowEnabled;
+            ToggleHotkeyMemory.IsChecked = cur.HotkeyTrimMemoryEnabled;
+
+            TxtHotkeyWindow.Text = string.IsNullOrWhiteSpace(cur.HotkeyToggleWindowDisplay)
+                ? "Ctrl + Shift + O" : cur.HotkeyToggleWindowDisplay;
+            TxtHotkeyMemory.Text = string.IsNullOrWhiteSpace(cur.HotkeyTrimMemoryDisplay)
+                ? "Ctrl + Shift + M" : cur.HotkeyTrimMemoryDisplay;
+
+            GridHotkeyCards.IsEnabled = cur.EnableGlobalHotkeys;
+            GridHotkeyCards.Opacity = cur.EnableGlobalHotkeys ? 1.0 : 0.45;
+            BdHotkeyWindow.Opacity = cur.HotkeyToggleWindowEnabled ? 1.0 : 0.55;
+            BdHotkeyMemory.Opacity = cur.HotkeyTrimMemoryEnabled ? 1.0 : 0.55;
+        }
+
+        private void OnToggleGlobalHotkeysClick(object sender, RoutedEventArgs e)
+        {
+            CancelHotkeyRecording(restoreHotkeys: false);
+            bool enabled = ToggleGlobalHotkeys.IsChecked == true;
+            AppSettingsManager.SetGlobalHotkeysEnabled(enabled);
+            SyncHotkeyUiFromSettings();
+        }
+
+        private void OnToggleHotkeyWindowClick(object sender, RoutedEventArgs e)
+        {
+            CancelHotkeyRecording(restoreHotkeys: false);
+            bool enabled = ToggleHotkeyWindow.IsChecked == true;
+            AppSettingsManager.SetHotkeyItemEnabled(isWindowToggle: true, enabled: enabled);
+            SyncHotkeyUiFromSettings();
+            MainWindowV2.Instance?.ShowToast(
+                enabled ? "메인 창 토글 단축키가 활성화되었습니다." : "메인 창 토글 단축키가 비활성화되었습니다.",
+                ToastType.Info);
+        }
+
+        private void OnToggleHotkeyMemoryClick(object sender, RoutedEventArgs e)
+        {
+            CancelHotkeyRecording(restoreHotkeys: false);
+            bool enabled = ToggleHotkeyMemory.IsChecked == true;
+            AppSettingsManager.SetHotkeyItemEnabled(isWindowToggle: false, enabled: enabled);
+            SyncHotkeyUiFromSettings();
+            MainWindowV2.Instance?.ShowToast(
+                enabled ? "스마트 메모리 회수 단축키가 활성화되었습니다." : "스마트 메모리 회수 단축키가 비활성화되었습니다.",
+                ToastType.Info);
+        }
+
+        private void OnHotkeyWindowBoxClick(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            BeginHotkeyRecording(1, BdHotkeyWindow);
+        }
+
+        private void OnHotkeyMemoryBoxClick(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            BeginHotkeyRecording(2, BdHotkeyMemory);
+        }
+
+        private void BeginHotkeyRecording(int target, Border innerBox)
+        {
+            if (_recordingTarget == target)
+            {
+                innerBox.Focus();
+                Keyboard.Focus(innerBox);
+                return;
+            }
+
+            CancelHotkeyRecording(restoreHotkeys: false);
+
+            _recordingTarget = target;
+            _recordedTokens.Clear();
+            _recordedModifiers = 0;
+            _recordedVk = 0;
+            _recordedMainKeyCount = 0;
+            _suppressLostFocusUntil = DateTime.UtcNow.AddMilliseconds(250);
+
+            MainWindowV2.Instance?.SetHotkeyRecordingPaused(true);
+
+            innerBox.BorderBrush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+            innerBox.Background = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+
+            if (target == 1)
+            {
+                TxtHotkeyWindow.Text = "키 입력 대기 중...";
+                TxtHotkeyWindowHint.Text = "Enter 저장 · Esc 취소";
+            }
+            else
+            {
+                TxtHotkeyMemory.Text = "키 입력 대기 중...";
+                TxtHotkeyMemoryHint.Text = "Enter 저장 · Esc 취소";
+            }
+
+            innerBox.Focus();
+            Keyboard.Focus(innerBox);
+        }
+
+        private void OnHotkeyBoxPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (_recordingTarget == 0) return;
+
+            Key key = (e.Key == Key.System) ? e.SystemKey : e.Key;
+            e.Handled = true;
+
+            if (key == Key.Escape)
+            {
+                CancelHotkeyRecording(restoreHotkeys: true);
+                MainWindowV2.Instance?.ShowToast("단축키 변경이 취소되었습니다.", ToastType.Info);
+                return;
+            }
+
+            if (key == Key.Enter || key == Key.Return)
+            {
+                CommitHotkeyRecording();
+                return;
+            }
+
+            if (TryGetModifierInfo(key, out uint modFlag, out string modName))
+            {
+                if (_recordedTokens.Contains(modName)) return;
+
+                if (_recordedTokens.Count >= 5)
+                {
+                    MainWindowV2.Instance?.ShowToast("단축키가 너무 깁니다. 6키 미만으로 단축키를 설정해 주십시오.", ToastType.Warning);
+                    return;
+                }
+
+                _recordedModifiers |= modFlag;
+                _recordedTokens.Add(modName);
+                UpdateRecordingPreviewText();
+                return;
+            }
+
+            uint vk = (uint)KeyInterop.VirtualKeyFromKey(key);
+            if (vk == 0) return;
+
+            string keyName = FormatKeyDisplay(key);
+            if (_recordedTokens.Contains(keyName)) return;
+
+            if (_recordedTokens.Count >= 5)
+            {
+                MainWindowV2.Instance?.ShowToast("단축키가 너무 깁니다. 6키 미만으로 단축키를 설정해 주십시오.", ToastType.Warning);
+                return;
+            }
+
+            _recordedVk = vk;
+            _recordedMainKeyCount++;
+            _recordedTokens.Add(keyName);
+            UpdateRecordingPreviewText();
+        }
+
+        private void OnHotkeyBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (_recordingTarget == 0) return;
+            if (DateTime.UtcNow < _suppressLostFocusUntil) return;
+            CancelHotkeyRecording(restoreHotkeys: true);
+        }
+
+        private void UpdateRecordingPreviewText()
+        {
+            string preview = _recordedTokens.Count > 0
+                ? string.Join(" + ", _recordedTokens)
+                : "키 입력 대기 중...";
+
+            if (_recordingTarget == 1) TxtHotkeyWindow.Text = preview;
+            else if (_recordingTarget == 2) TxtHotkeyMemory.Text = preview;
+        }
+
+        private void CommitHotkeyRecording()
+        {
+            int target = _recordingTarget;
+            if (target == 0) return;
+
+            if (_recordedTokens.Count >= 6)
+            {
+                MainWindowV2.Instance?.ShowToast("단축키가 너무 깁니다. 6키 미만으로 단축키를 설정해 주십시오.", ToastType.Warning);
+                return;
+            }
+
+            bool isFunctionKey = _recordedVk >= 0x70 && _recordedVk <= 0x87;
+            if (_recordedVk == 0)
+            {
+                MainWindowV2.Instance?.ShowToast("수식키 외에 실행할 일반 키를 함께 입력해 주세요.", ToastType.Warning);
+                return;
+            }
+            if (_recordedMainKeyCount > 1)
+            {
+                MainWindowV2.Instance?.ShowToast("Win32 전역 단축키는 수식키(Ctrl/Shift/Alt/Win)와 일반 키 1개 조합만 저장할 수 있습니다.", ToastType.Warning);
+                return;
+            }
+            if (_recordedModifiers == 0 && !isFunctionKey)
+            {
+                MainWindowV2.Instance?.ShowToast("일반 키는 Ctrl/Shift/Alt 조합과 함께 입력하거나 F1~F12 키를 사용해 주세요.", ToastType.Warning);
+                return;
+            }
+
+            var cur = AppSettingsManager.Current;
+            bool isDuplicate = target == 1
+                ? (cur.HotkeyTrimMemoryModifiers == _recordedModifiers && cur.HotkeyTrimMemoryVk == _recordedVk)
+                : (cur.HotkeyToggleWindowModifiers == _recordedModifiers && cur.HotkeyToggleWindowVk == _recordedVk);
+
+            if (isDuplicate)
+            {
+                MainWindowV2.Instance?.ShowToast("다른 기능에 이미 지정된 단축키입니다. 다른 조합을 입력해 주세요.", ToastType.Warning);
+                return;
+            }
+
+            string display = string.Join(" + ", _recordedTokens);
+            uint mods = _recordedModifiers;
+            uint vk = _recordedVk;
+
+            ResetRecordingVisualsOnly();
+            AppSettingsManager.SetHotkeyBinding(target == 1, mods, vk, display);
+            SyncHotkeyUiFromSettings();
+            MainWindowV2.Instance?.ShowToast($"단축키가 [{display}](으)로 저장되었습니다.", ToastType.Success);
+        }
+
+        private void CancelHotkeyRecording(bool restoreHotkeys)
+        {
+            if (_recordingTarget == 0) return;
+            ResetRecordingVisualsOnly();
+            SyncHotkeyUiFromSettings();
+            if (restoreHotkeys)
+            {
+                MainWindowV2.Instance?.SetHotkeyRecordingPaused(false);
+            }
+        }
+
+        private void ResetRecordingVisualsOnly()
+        {
+            _recordingTarget = 0;
+            _recordedTokens.Clear();
+            _recordedModifiers = 0;
+            _recordedVk = 0;
+            _recordedMainKeyCount = 0;
+
+            var boxNormalBorder = RebuildThemeManager.GetBrush("ThemeBorderStrong", "#FF3F3F46");
+            var boxNormalBg = RebuildThemeManager.GetBrush("ThemeBgCard", "#FF18181B");
+
+            BdHotkeyWindow.BorderBrush = boxNormalBorder;
+            BdHotkeyWindow.Background = boxNormalBg;
+            TxtHotkeyWindowHint.Text = "클릭하여 변경";
+
+            BdHotkeyMemory.BorderBrush = boxNormalBorder;
+            BdHotkeyMemory.Background = boxNormalBg;
+            TxtHotkeyMemoryHint.Text = "클릭하여 변경";
+        }
+
+        private static bool TryGetModifierInfo(Key key, out uint flag, out string name)
+        {
+            switch (key)
+            {
+                case Key.LeftCtrl:
+                case Key.RightCtrl:
+                    flag = 0x0002; name = "Ctrl"; return true;
+                case Key.LeftShift:
+                case Key.RightShift:
+                    flag = 0x0004; name = "Shift"; return true;
+                case Key.LeftAlt:
+                case Key.RightAlt:
+                    flag = 0x0001; name = "Alt"; return true;
+                case Key.LWin:
+                case Key.RWin:
+                    flag = 0x0008; name = "Win"; return true;
+                default:
+                    flag = 0; name = string.Empty; return false;
+            }
+        }
+
+        private static string FormatKeyDisplay(Key key)
+        {
+            if (key >= Key.D0 && key <= Key.D9) return ((int)(key - Key.D0)).ToString();
+            if (key >= Key.NumPad0 && key <= Key.NumPad9) return "Num" + ((int)(key - Key.NumPad0));
+            return key switch
+            {
+                Key.Oem3 => "`",
+                Key.OemMinus => "-",
+                Key.OemPlus => "=",
+                Key.OemOpenBrackets => "[",
+                Key.OemCloseBrackets => "]",
+                Key.OemPipe => "\\",
+                Key.OemSemicolon => ";",
+                Key.OemQuotes => "'",
+                Key.OemComma => ",",
+                Key.OemPeriod => ".",
+                Key.OemQuestion => "/",
+                _ => key.ToString()
+            };
+        }
+private void OnToastPositionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (ComboToastPosition != null)
             {
@@ -266,18 +736,18 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             {
                 if (i == theme)
                 {
-                    _themeBorders[i].Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
-                    _themeBorders[i].BorderBrush = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+                    _themeBorders[i].Background = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+                    _themeBorders[i].BorderBrush = RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB");
                     _themeBorders[i].BorderThickness = new Thickness(1.5);
-                    _themeTexts[i].Foreground = new SolidColorBrush(Color.FromRgb(0x60, 0xA5, 0xFA));
+                    _themeTexts[i].Foreground = RebuildThemeManager.GetBrush("ThemeAccentText", "#FF60A5FA");
                     _themeTexts[i].FontWeight = FontWeights.Bold;
                 }
                 else
                 {
-                    _themeBorders[i].Background = new SolidColorBrush(Color.FromRgb(0x11, 0x11, 0x14));
-                    _themeBorders[i].BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33));
+                    _themeBorders[i].Background = (Application.Current.TryFindResource("ThemeBgSubtle") as Brush ?? RebuildThemeManager.GetBrush("ThemeBgSubtle", "#FF111114"));
+                    _themeBorders[i].BorderBrush = (Application.Current.TryFindResource("ThemeBorderDefault") as Brush ?? RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33"));
                     _themeBorders[i].BorderThickness = new Thickness(1);
-                    _themeTexts[i].Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA));
+                    _themeTexts[i].Foreground = (Application.Current.TryFindResource("ThemeTextSecondary") as Brush ?? RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA"));
                     _themeTexts[i].FontWeight = FontWeights.SemiBold;
                 }
             }
@@ -286,19 +756,22 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
         private void OnThemeDarkClick(object sender, MouseButtonEventArgs e)
         {
             AppSettingsManager.SetTheme(0);
-            UpdateThemeButtons(0);
+            UpdateThemeButtons(0); UpdateSamplingButtons(AppSettingsManager.Current.HardwareSamplingIntervalSec); UpdatePolicyButtons(AppSettingsManager.Current.StartupMode);
+            MainWindowV2.Instance?.ShowToast("인터페이스 테마가 [딥 블랙 (OLED)](으)로 변경되었습니다.", ToastType.Success);
         }
 
         private void OnThemeGrayClick(object sender, MouseButtonEventArgs e)
         {
             AppSettingsManager.SetTheme(1);
-            UpdateThemeButtons(1);
+            UpdateThemeButtons(1); UpdateSamplingButtons(AppSettingsManager.Current.HardwareSamplingIntervalSec); UpdatePolicyButtons(AppSettingsManager.Current.StartupMode);
+            MainWindowV2.Instance?.ShowToast("인터페이스 테마가 [다크 그레이](으)로 변경되었습니다.", ToastType.Success);
         }
 
         private void OnThemeLightClick(object sender, MouseButtonEventArgs e)
         {
             AppSettingsManager.SetTheme(2);
-            UpdateThemeButtons(2);
+            UpdateThemeButtons(2); UpdateSamplingButtons(AppSettingsManager.Current.HardwareSamplingIntervalSec); UpdatePolicyButtons(AppSettingsManager.Current.StartupMode);
+            MainWindowV2.Instance?.ShowToast("인터페이스 테마가 [라이트 (화이트)](으)로 변경되었습니다.", ToastType.Success);
         }
 
         private void UpdateSamplingButtons(int currentInterval)
@@ -309,18 +782,18 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             {
                 if (_samplingValues[i] == currentInterval)
                 {
-                    _samplingBorders[i].Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
-                    _samplingBorders[i].BorderBrush = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+                    _samplingBorders[i].Background = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+                    _samplingBorders[i].BorderBrush = RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB");
                     _samplingBorders[i].BorderThickness = new Thickness(1.5);
-                    _samplingTexts[i].Foreground = new SolidColorBrush(Color.FromRgb(0x60, 0xA5, 0xFA));
+                    _samplingTexts[i].Foreground = RebuildThemeManager.GetBrush("ThemeAccentText", "#FF60A5FA");
                     _samplingTexts[i].FontWeight = FontWeights.Bold;
                 }
                 else
                 {
-                    _samplingBorders[i].Background = new SolidColorBrush(Color.FromRgb(0x11, 0x11, 0x14));
-                    _samplingBorders[i].BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33));
+                    _samplingBorders[i].Background = (Application.Current.TryFindResource("ThemeBgSubtle") as Brush ?? RebuildThemeManager.GetBrush("ThemeBgSubtle", "#FF111114"));
+                    _samplingBorders[i].BorderBrush = (Application.Current.TryFindResource("ThemeBorderDefault") as Brush ?? RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33"));
                     _samplingBorders[i].BorderThickness = new Thickness(1);
-                    _samplingTexts[i].Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA));
+                    _samplingTexts[i].Foreground = (Application.Current.TryFindResource("ThemeTextSecondary") as Brush ?? RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA"));
                     _samplingTexts[i].FontWeight = FontWeights.SemiBold;
                 }
             }
@@ -377,8 +850,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
 
             var rootBorder = new Border
             {
-                Background = new SolidColorBrush(Color.FromRgb(0x18, 0x18, 0x1B)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33)),
+                Background = RebuildThemeManager.GetBrush("ThemeBgCard", "#FF18181B"),
+                BorderBrush = (Application.Current.TryFindResource("ThemeBorderDefault") as Brush ?? RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33")),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(18, 16, 18, 16)
@@ -395,7 +868,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Text = title,
                 FontSize = 14,
                 FontWeight = FontWeights.Bold,
-                Foreground = isError ? new SolidColorBrush(Color.FromRgb(0xFB, 0x71, 0x85)) : Brushes.White,
+                Foreground = isError ? new SolidColorBrush(Color.FromRgb(0xFB, 0x71, 0x85)) : RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF"),
                 Margin = new Thickness(0, 0, 0, 8)
             };
             Grid.SetRow(titleBlock, 0);
@@ -406,7 +879,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             {
                 Text = message,
                 FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA)),
+                Foreground = (Application.Current.TryFindResource("ThemeTextSecondary") as Brush ?? RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA")),
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center,
                 LineHeight = 18
@@ -427,7 +900,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Content = "확인",
                 Width = 75,
                 Height = 28,
-                Foreground = Brushes.White,
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF"),
                 FontSize = 11.5,
                 FontWeight = FontWeights.Bold,
                 Cursor = Cursors.Hand
@@ -436,7 +909,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             var btnTemplate = new ControlTemplate(typeof(Button));
             var borderFE = new FrameworkElementFactory(typeof(Border), "Bd");
             borderFE.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
-            borderFE.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB)));
+            borderFE.SetValue(Border.BackgroundProperty, RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB"));
             borderFE.SetValue(Border.BorderThicknessProperty, new Thickness(0));
 
             var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
@@ -468,7 +941,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
 
         private void OnCheckUpdateClick(object sender, RoutedEventArgs e)
         {
-            ShowDarkInfoDialog("OptiCore 버전 확인", "현재 최신 버전(v1.3.6.0)을 사용 중입니다.\n새로운 업데이트가 없습니다.");
+            ShowDarkInfoDialog("OptiCore 버전 확인", "현재 최신 버전(v1.3.7.0)을 사용 중입니다.\n새로운 업데이트가 없습니다.");
         }
 
         private void OnOpenPatchNotesClick(object sender, RoutedEventArgs e)
@@ -553,8 +1026,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
 
             var rootBorder = new Border
             {
-                Background = new SolidColorBrush(Color.FromRgb(0x18, 0x18, 0x1B)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33)),
+                Background = RebuildThemeManager.GetBrush("ThemeBgCard", "#FF18181B"),
+                BorderBrush = (Application.Current.TryFindResource("ThemeBorderDefault") as Brush ?? RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33")),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(18, 16, 18, 16)
@@ -570,7 +1043,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Text = title,
                 FontSize = 14,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White,
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF"),
                 Margin = new Thickness(0, 0, 0, 8)
             };
             Grid.SetRow(titleBlock, 0);
@@ -580,7 +1053,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             {
                 Text = message,
                 FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA)),
+                Foreground = (Application.Current.TryFindResource("ThemeTextSecondary") as Brush ?? RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA")),
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center,
                 LineHeight = 18
@@ -601,7 +1074,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Width = 65,
                 Height = 28,
                 Margin = new Thickness(0, 0, 8, 0),
-                Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA)),
+                Foreground = (Application.Current.TryFindResource("ThemeTextSecondary") as Brush ?? RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA")),
                 FontSize = 11.5,
                 FontWeight = FontWeights.SemiBold,
                 Cursor = Cursors.Hand
@@ -609,8 +1082,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             var cancelTemplate = new ControlTemplate(typeof(Button));
             var cancelBorderFE = new FrameworkElementFactory(typeof(Border), "Bd");
             cancelBorderFE.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
-            cancelBorderFE.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x27, 0x27, 0x2A)));
-            cancelBorderFE.SetValue(Border.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(0x3F, 0x3F, 0x46)));
+            cancelBorderFE.SetValue(Border.BackgroundProperty, RebuildThemeManager.GetBrush("ThemeBgHover", "#FF27272A"));
+            cancelBorderFE.SetValue(Border.BorderBrushProperty, RebuildThemeManager.GetBrush("ThemeBorderStrong", "#FF3F3F46"));
             cancelBorderFE.SetValue(Border.BorderThicknessProperty, new Thickness(1));
             var cancelPresenter = new FrameworkElementFactory(typeof(ContentPresenter));
             cancelPresenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
@@ -619,8 +1092,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             cancelTemplate.VisualTree = cancelBorderFE;
 
             var cancelHoverTrigger = new Trigger { Property = Button.IsMouseOverProperty, Value = true };
-            cancelHoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x3F, 0x3F, 0x46)), "Bd"));
-            cancelHoverTrigger.Setters.Add(new Setter(Button.ForegroundProperty, Brushes.White));
+            cancelHoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, RebuildThemeManager.GetBrush("ThemeBorderStrong", "#FF3F3F46"), "Bd"));
+            cancelHoverTrigger.Setters.Add(new Setter(Button.ForegroundProperty, RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF")));
             cancelTemplate.Triggers.Add(cancelHoverTrigger);
             cancelBtn.Template = cancelTemplate;
             cancelBtn.Click += (s, ev) => { dialog.DialogResult = false; dialog.Close(); };
@@ -630,7 +1103,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Content = "초기화 실행",
                 Width = 85,
                 Height = 28,
-                Foreground = Brushes.White,
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF"),
                 FontSize = 11.5,
                 FontWeight = FontWeights.Bold,
                 Cursor = Cursors.Hand

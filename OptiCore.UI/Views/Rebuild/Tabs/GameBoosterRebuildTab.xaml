@@ -4,7 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignHeight="760" d:DesignWidth="940"
-             Foreground="#FFFFFFFF">
+             Foreground="{DynamicResource ThemeTextPrimary}">
 
     <UserControl.Resources>
         <!-- 다크 슬림 ScrollBar Thumb 스타일 -->
@@ -14,10 +14,10 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Thumb}">
-                        <Border x:Name="ThumbBorder" Background="#FF2E2E33" CornerRadius="4"/>
+                        <Border x:Name="ThumbBorder" Background="{DynamicResource ThemeScrollThumb}" CornerRadius="4"/>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF3F3F46"/>
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="{DynamicResource ThemeScrollThumbHover}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -26,7 +26,7 @@
         </Style>
 
         <Style TargetType="{x:Type ScrollBar}">
-            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgSubtle}"/>
             <Setter Property="Width" Value="8"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -44,8 +44,8 @@
         </Style>
 
         <Style x:Key="FixedCardBorder" TargetType="Border">
-            <Setter Property="Background" Value="#FF18181B"/>
-            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgCard}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderDefault}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="8"/>
         </Style>
@@ -75,9 +75,9 @@
         </Style>
 
         <Style x:Key="SecondaryActionBtnStyle" TargetType="Button">
-            <Setter Property="Background" Value="#FF27272A"/>
-            <Setter Property="BorderBrush" Value="#FF3F3F46"/>
-            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderStrong}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="12"/>
@@ -92,8 +92,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF3F3F46"/>
-                            </Trigger>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeAccentSoftBg}"/>
+                            
+                                <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorder}"/>
+</Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -107,11 +109,11 @@
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Foreground" Value="#FF60A5FA"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeAccentText}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="#FF1E293B" BorderBrush="#FF3B82F6" BorderThickness="1"
+                        <Border x:Name="Bd" Background="{DynamicResource ThemeAccentBg}" BorderBrush="#FF3B82F6" BorderThickness="1"
                                 CornerRadius="6" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
@@ -122,8 +124,8 @@
                                 <Setter Property="Foreground" Value="#FFFFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF18181B"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF27272A"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeBgCard}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ThemeBorderMuted}"/>
                                 <Setter Property="Foreground" Value="#FF52525B"/>
                                 <Setter Property="Cursor" Value="Arrow"/>
                             </Trigger>
@@ -137,9 +139,9 @@
         <Style x:Key="FolderSmallBtnStyle" TargetType="Button">
             <Setter Property="Width" Value="62"/>
             <Setter Property="Height" Value="24"/>
-            <Setter Property="Background" Value="#FF27272A"/>
-            <Setter Property="BorderBrush" Value="#FF3F3F46"/>
-            <Setter Property="Foreground" Value="#FFA1A1AA"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderStrong}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextSecondary}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -153,9 +155,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF3F3F46"/>
-                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
-                            </Trigger>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeAccentSoftBg}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
+                            
+                                <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorder}"/>
+</Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -241,9 +245,9 @@
             <StackPanel Grid.Column="0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Path Data="{DynamicResource IconGameBooster}" Fill="#FF60A5FA" Width="20" Height="20" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="게임 부스터" FontSize="20" FontWeight="Bold" Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                    <TextBlock Text="게임 부스터" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}" VerticalAlignment="Center"/>
                 </StackPanel>
-                <TextBlock Text="게임 프로세스 감시 및 시스템 자원 집중 가속" FontSize="12" Foreground="#FFA1A1AA" Margin="0,4,0,0"/>
+                <TextBlock Text="게임 프로세스 감시 및 시스템 자원 집중 가속" FontSize="12" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,4,0,0"/>
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -275,11 +279,11 @@
 
                 <Grid Grid.Row="0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="게임 자동 가속" FontSize="13.5" FontWeight="Bold" Foreground="#FFFFFFFF"/>
-                        <TextBlock Text="게임 감지 시 즉시 저지연 세션을 가동합니다." FontSize="11.5" Foreground="#FFA1A1AA" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="게임 자동 가속" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}"/>
+                        <TextBlock Text="게임 감지 시 즉시 저지연 세션을 가동합니다." FontSize="11.5" Foreground="{DynamicResource ThemeTextSecondary}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <Border HorizontalAlignment="Right" Background="#FF1E293B" BorderBrush="#FF2563EB" BorderThickness="1" CornerRadius="4" Padding="8,2">
-                        <TextBlock Text="가속 세션 대기 중" FontSize="11" FontWeight="SemiBold" Foreground="#FF60A5FA"/>
+                    <Border HorizontalAlignment="Right" Background="{DynamicResource ThemeAccentBg}" BorderBrush="#FF2563EB" BorderThickness="1" CornerRadius="4" Padding="8,2">
+                        <TextBlock Text="가속 세션 대기 중" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentText}"/>
                     </Border>
                 </Grid>
 
@@ -291,15 +295,15 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="입력 지연 단축" FontSize="11" Foreground="#FFA1A1AA"/>
+                        <TextBlock Text="입력 지연 단축" FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}"/>
                         <TextBlock Text="1.0ms 고정 타이머" FontSize="12" FontWeight="Bold" Foreground="#FF38BDF8" Margin="0,2,0,0"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="게임 성능 우선 배분" FontSize="11" Foreground="#FFA1A1AA"/>
+                        <TextBlock Text="게임 성능 우선 배분" FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}"/>
                         <TextBlock Text="MMCSS Games 스케줄링" FontSize="12" FontWeight="Bold" Foreground="#FF818CF8" Margin="0,2,0,0"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="백그라운드 간섭 최소화" FontSize="11" Foreground="#FFA1A1AA"/>
+                        <TextBlock Text="백그라운드 간섭 최소화" FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}"/>
                         <TextBlock Text="비게임 프로세스 I/O 억제" FontSize="12" FontWeight="Bold" Foreground="#FFFBBF24" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Grid>
@@ -316,12 +320,12 @@
 
                 <StackPanel Grid.Column="0">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="집중 게임 환경 알림 제어" FontSize="13.5" FontWeight="Bold" Foreground="#FFFFFFFF"/>
-                        <Border Background="#FF1E293B" BorderBrush="#FF3B82F6" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="8,0,0,0">
-                            <TextBlock Text="방해 금지" FontSize="10.5" FontWeight="Bold" Foreground="#FF60A5FA"/>
+                        <TextBlock Text="집중 게임 환경 알림 제어" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}"/>
+                        <Border Background="{DynamicResource ThemeAccentBg}" BorderBrush="#FF3B82F6" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="8,0,0,0">
+                            <TextBlock Text="방해 금지" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentText}"/>
                         </Border>
                     </StackPanel>
-                    <TextBlock Text="게임 실행 중 Windows 토스트 알림 및 불필요한 백그라운드 팝업을 차단합니다." FontSize="11" Foreground="#FFA1A1AA" Margin="0,3,0,0"/>
+                    <TextBlock Text="게임 실행 중 Windows 토스트 알림 및 불필요한 백그라운드 팝업을 차단합니다." FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,3,0,0"/>
                 </StackPanel>
 
                 <Button Grid.Column="1" Content="알림 정지 목록 복원" Style="{StaticResource SecondaryActionBtnStyle}"
@@ -339,16 +343,30 @@
 
                 <!-- 라이브러리 헤더 & 카운트 뱃지 -->
                 <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12" VerticalAlignment="Center">
-                    <TextBlock Text="등록된 게임 라이브러리" FontSize="13.5" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                    <TextBlock Text="등록된 게임 라이브러리" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}"/>
                     <TextBlock x:Name="TxtGameCount" Text="2개 등록됨" FontSize="12" FontWeight="SemiBold" Foreground="#FF38BDF8" Margin="8,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
 
                 <!-- 가상화 게임 카드 목록 -->
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <!-- 빈 라이브러리 상태 중앙 스캔 안내 -->
+                <StackPanel x:Name="EmptyGamesPanel" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Path Data="{DynamicResource IconGameBooster}" Fill="#FF3F3F46" Width="34" Height="34" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                    <TextBlock Text="등록된 게임이 없습니다." FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ThemeTextBody}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="PC에 설치된 Steam · Epic · Riot 게임을 자동으로 찾아 라이브러리에 추가하세요." FontSize="11.5" Foreground="{DynamicResource ThemeTextMuted}" Margin="0,4,0,16" HorizontalAlignment="Center"/>
+                    <Button Style="{StaticResource PrimaryActionBtnStyle}" Click="OnAutoScanGamesClick" HorizontalAlignment="Center" Padding="18,9">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{DynamicResource IconActionSearch}" Fill="#FFFFFFFF" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <TextBlock Text="게임 자동 스캔" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- 가상화 게임 카드 목록 -->
+                <ScrollViewer x:Name="GameListScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl x:Name="GameItemsContainer">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6"
+                                <Border Background="{DynamicResource ThemeBgSubtle}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="6"
                                         Padding="14,10" Margin="0,0,0,8">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -359,7 +377,7 @@
                                         <!-- 좌측: 게임 이름 + 플랫폼 뱃지 + 상태 + 부제 -->
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}"/>
                                                 <!-- 플랫폼 뱃지 -->
                                                 <Border Background="{Binding PlatformBadgeBg}" BorderThickness="0" CornerRadius="3"
                                                         Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
@@ -368,7 +386,7 @@
                                                 <!-- 가속 상태 -->
                                                 <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#FF34D399" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                             </StackPanel>
-                                            <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="#FFA1A1AA" Margin="0,3,0,0"/>
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,3,0,0"/>
                                         </StackPanel>
 
                                         <!-- 우측 3대 버튼 체제: [폴더] → [삭제] → [실행] -->

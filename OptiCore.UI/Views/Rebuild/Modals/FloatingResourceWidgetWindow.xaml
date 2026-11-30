@@ -1,0 +1,130 @@
+<Window x:Class="OptiCore.UI.Views.Rebuild.Modals.FloatingResourceWidgetWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="196" Height="78"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Focusable="True"
+        PreviewKeyDown="OnWidgetPreviewKeyDown">
+
+    <Window.Resources>
+        <Style x:Key="DarkMiniMenuItemStyle" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="#FFE4E4E7"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}" Margin="2,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="18"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="CheckGlyph" Grid.Column="0" Text="✓" FontSize="11" FontWeight="Bold"
+                                           Foreground="#FF38BDF8" Visibility="Collapsed" VerticalAlignment="Center"/>
+                                <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF27272A"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="WidgetDarkContextMenuStyle" TargetType="ContextMenu">
+            <Setter Property="Background" Value="#FF18181B"/>
+            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="WidgetRootBorder"
+            Background="#FF18181B"
+            BorderBrush="#FF2E2E33"
+            BorderThickness="1"
+            CornerRadius="8"
+            Padding="8,6"
+            MouseLeftButtonDown="OnRootMouseLeftButtonDown"
+            MouseMove="OnRootMouseMove"
+            MouseLeftButtonUp="OnRootMouseLeftButtonUp"
+            MouseRightButtonUp="OnRootMouseRightButtonUp">
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- 상단 메트릭 바 (CPU / RAM / GPU + 잠금 인디케이터) -->
+            <Grid Grid.Row="0" Margin="0,0,0,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="CPU " FontSize="9.5" FontWeight="Bold" Foreground="#FF38BDF8"/>
+                    <TextBlock x:Name="TxtMiniCpu" Text="0%" FontSize="10" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="RAM " FontSize="9.5" FontWeight="Bold" Foreground="#FFA855F7"/>
+                    <TextBlock x:Name="TxtMiniRam" Text="0%" FontSize="10" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="GPU " FontSize="9.5" FontWeight="Bold" Foreground="#FFEAB308"/>
+                    <TextBlock x:Name="TxtMiniGpu" Text="0%" FontSize="10" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                </StackPanel>
+
+                <Border x:Name="LockDot" Grid.Column="3" Width="5" Height="5" CornerRadius="3"
+                        Background="#FFFB7185" Margin="5,0,0,0" VerticalAlignment="Center"
+                        Visibility="Collapsed" ToolTip="위치 잠금됨"/>
+            </Grid>
+
+            <!-- 하단 미니 스파크라인 통합 그래프 -->
+            <Border Grid.Row="1" Background="#FF111114" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="4">
+                <Grid>
+                    <!-- 50% 기준 보조선 -->
+                    <Border Height="1" Background="#FF232329" VerticalAlignment="Center" Opacity="0.8"/>
+
+                    <Canvas x:Name="MiniGraphCanvas" ClipToBounds="True">
+                        <Polyline x:Name="MiniCpuLine" Stroke="#FF38BDF8" StrokeThickness="1.35" StrokeLineJoin="Round"/>
+                        <Polyline x:Name="MiniRamLine" Stroke="#FFA855F7" StrokeThickness="1.35" StrokeLineJoin="Round"/>
+                        <Polyline x:Name="MiniGpuLine" Stroke="#FFEAB308" StrokeThickness="1.35" StrokeLineJoin="Round"/>
+                    </Canvas>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

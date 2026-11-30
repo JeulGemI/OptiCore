@@ -1,3 +1,4 @@
+using OptiCore.UI.Themes;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -17,6 +18,26 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
         {
             InitializeComponent();
             Loaded += OnLoaded;
+            RebuildThemeManager.ThemeChanged += _ => Dispatcher.BeginInvoke(() => RefreshSegmentTheme());
+        }
+
+        private void RefreshSegmentTheme()
+        {
+            bool guideActive = PnlGuideContainer.Visibility == Visibility.Visible;
+            var activeBg = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+            var activeBd = RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB");
+            var activeFg = RebuildThemeManager.GetBrush("ThemeAccentText", "#FF60A5FA");
+            var idleBg   = RebuildThemeManager.GetBrush("ThemeBgSubtle", "#FF111114");
+            var idleBd   = RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33");
+            var idleFg   = RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA");
+
+            BdSegmentGuide.Background  = guideActive ? activeBg : idleBg;
+            BdSegmentGuide.BorderBrush = guideActive ? activeBd : idleBd;
+            TxtSegmentGuide.Foreground = guideActive ? activeFg : idleFg;
+
+            BdSegmentFaq.Background    = guideActive ? idleBg : activeBg;
+            BdSegmentFaq.BorderBrush   = guideActive ? idleBd : activeBd;
+            TxtSegmentFaq.Foreground   = guideActive ? idleFg : activeFg;
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
@@ -27,12 +48,20 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             RegisterAccordion(BtnHeaderH1, BodyH1);
             RegisterAccordion(BtnHeaderH2, BodyH2);
             RegisterAccordion(BtnHeaderH3, BodyH3);
+            RegisterAccordion(BtnHeaderH4, BodyH4);
+            RegisterAccordion(BtnHeaderH5, BodyH5);
+            RegisterAccordion(BtnHeaderH6, BodyH6);
+            RegisterAccordion(BtnHeaderH7, BodyH7);
 
             // FAQ (자주 묻는 질문) 4대 항목 바인딩
             RegisterAccordion(BtnHeaderQ1, BodyQ1);
             RegisterAccordion(BtnHeaderQ2, BodyQ2);
             RegisterAccordion(BtnHeaderQ3, BodyQ3);
             RegisterAccordion(BtnHeaderQ4, BodyQ4);
+            RegisterAccordion(BtnHeaderQ5, BodyQ5);
+            RegisterAccordion(BtnHeaderQ6, BodyQ6);
+            RegisterAccordion(BtnHeaderQ7, BodyQ7);
+            RegisterAccordion(BtnHeaderQ8, BodyQ8);
         }
 
         private void RegisterAccordion(Button headerBtn, FrameworkElement body)
@@ -46,17 +75,17 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
         private void OnSegmentGuideClick(object sender, MouseButtonEventArgs e)
         {
             // 도움말 활성화 스타일
-            BdSegmentGuide.Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
-            BdSegmentGuide.BorderBrush = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+            BdSegmentGuide.Background = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+            BdSegmentGuide.BorderBrush = RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB");
             BdSegmentGuide.BorderThickness = new Thickness(1.5);
-            TxtSegmentGuide.Foreground = new SolidColorBrush(Color.FromRgb(0x60, 0xA5, 0xFA));
+            TxtSegmentGuide.Foreground = RebuildThemeManager.GetBrush("ThemeAccentText", "#FF60A5FA");
             TxtSegmentGuide.FontWeight = FontWeights.Bold;
 
             // FAQ 비활성화 스타일
-            BdSegmentFaq.Background = new SolidColorBrush(Color.FromRgb(0x11, 0x11, 0x14));
-            BdSegmentFaq.BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33));
+            BdSegmentFaq.Background = RebuildThemeManager.GetBrush("ThemeBgSubtle", "#FF111114");
+            BdSegmentFaq.BorderBrush = RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33");
             BdSegmentFaq.BorderThickness = new Thickness(1);
-            TxtSegmentFaq.Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA));
+            TxtSegmentFaq.Foreground = RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA");
             TxtSegmentFaq.FontWeight = FontWeights.SemiBold;
 
             // 컨테이너 교체 및 아코디언 전체 초기화
@@ -68,17 +97,17 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
         private void OnSegmentFaqClick(object sender, MouseButtonEventArgs e)
         {
             // FAQ 활성화 스타일
-            BdSegmentFaq.Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
-            BdSegmentFaq.BorderBrush = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+            BdSegmentFaq.Background = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+            BdSegmentFaq.BorderBrush = RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB");
             BdSegmentFaq.BorderThickness = new Thickness(1.5);
-            TxtSegmentFaq.Foreground = new SolidColorBrush(Color.FromRgb(0x60, 0xA5, 0xFA));
+            TxtSegmentFaq.Foreground = RebuildThemeManager.GetBrush("ThemeAccentText", "#FF60A5FA");
             TxtSegmentFaq.FontWeight = FontWeights.Bold;
 
             // 도움말 비활성화 스타일
-            BdSegmentGuide.Background = new SolidColorBrush(Color.FromRgb(0x11, 0x11, 0x14));
-            BdSegmentGuide.BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33));
+            BdSegmentGuide.Background = RebuildThemeManager.GetBrush("ThemeBgSubtle", "#FF111114");
+            BdSegmentGuide.BorderBrush = RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33");
             BdSegmentGuide.BorderThickness = new Thickness(1);
-            TxtSegmentGuide.Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA));
+            TxtSegmentGuide.Foreground = RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA");
             TxtSegmentGuide.FontWeight = FontWeights.SemiBold;
 
             // 컨테이너 교체 및 아코디언 전체 초기화
@@ -141,8 +170,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             }
 
             btn.BorderBrush = isExpanded
-                ? new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB))
-                : new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33));
+                ? RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB")
+                : RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33");
         }
 
         #endregion

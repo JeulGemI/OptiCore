@@ -1,3 +1,4 @@
+using OptiCore.UI.Themes;
 using System;
 using System.Windows;
 using System.Windows.Input;
@@ -8,6 +9,7 @@ namespace OptiCore.UI.Views.Rebuild.Modals
 {
     public partial class GameBoostToastWindow : Window
     {
+        private readonly int _durationSec;
         private readonly DispatcherTimer _autoCloseTimer;
         private bool _isClosing = false;
 
@@ -15,17 +17,30 @@ namespace OptiCore.UI.Views.Rebuild.Modals
         {
             InitializeComponent();
 
+            _durationSec = Math.Clamp(durationSec, 3, 12);
             PositionWindow(positionIndex);
 
             _autoCloseTimer = new DispatcherTimer
             {
-                Interval = TimeSpan.FromSeconds(Math.Clamp(durationSec, 3, 12))
+                Interval = TimeSpan.FromSeconds(_durationSec)
             };
             _autoCloseTimer.Tick += (s, e) =>
             {
                 _autoCloseTimer.Stop();
                 FadeOutAndClose();
             };
+
+            Loaded += OnToastLoaded;
+        }
+
+        private void OnToastLoaded(object sender, RoutedEventArgs e)
+        {
+            double trackWidth = BoostProgressTrack.ActualWidth > 0 ? BoostProgressTrack.ActualWidth : 290.0;
+            BoostProgressFill.Width = trackWidth;
+
+            var shrinkAnim = new DoubleAnimation(trackWidth, 0.0, TimeSpan.FromSeconds(_durationSec));
+            BoostProgressFill.BeginAnimation(WidthProperty, shrinkAnim);
+
             _autoCloseTimer.Start();
         }
 

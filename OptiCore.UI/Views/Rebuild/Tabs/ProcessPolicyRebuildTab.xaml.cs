@@ -1,3 +1,4 @@
+using OptiCore.UI.Themes;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -301,6 +302,24 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             if (sender is not FrameworkElement fe || fe.DataContext is not ProcessItemModel item) return;
             if (item.Tier == 0) return;
 
+            _autoRefreshTimer.Stop();
+            try
+            {
+                string targetLabel = item.ProcessName;
+                var confirmModal = new OptiCore.UI.Views.Rebuild.Modals.DarkConfirmModalWindow(
+                    "프로세스 메모리 회수 확인",
+                    $"[Tier {item.Tier}] {targetLabel} (PID: {item.Pid})\n현재 점유 메모리: {item.WorkingSetMb:F1} MB\n\n이 프로세스의 유휴 워킹셋 메모리를 수동 회수하시겠습니까?",
+                    "메모리 회수")
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                if (confirmModal.ShowDialog() != true) return;
+            }
+            finally
+            {
+                UpdateTimerState();
+            }
+
             try
             {
                 await Task.Run(() =>
@@ -328,6 +347,27 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
         {
             if (sender is not FrameworkElement fe || fe.DataContext is not ProcessItemModel item) return;
             if (item.Tier == 0) return;
+
+            _autoRefreshTimer.Stop();
+            try
+            {
+                string targetLabel = item.ProcessName;
+                string tierNotice = item.Tier == 1
+                    ? "주의: Tier 1(상주 런처/주의 대상) 프로세스입니다. 실행 중인 게임이나 런처 연결이 끊어질 수 있습니다."
+                    : "강제 종료 시 해당 프로그램의 저장되지 않은 작업 내용이 손실될 수 있습니다.";
+                var confirmModal = new OptiCore.UI.Views.Rebuild.Modals.DarkConfirmModalWindow(
+                    "프로세스 강제 종료 확인",
+                    $"[Tier {item.Tier}] {targetLabel} (PID: {item.Pid})\n\n{tierNotice}\n정말 이 프로세스를 강제 종료하시겠습니까?",
+                    "프로세스 종료")
+                {
+                    Owner = Window.GetWindow(this)
+                };
+                if (confirmModal.ShowDialog() != true) return;
+            }
+            finally
+            {
+                UpdateTimerState();
+            }
 
             try
             {

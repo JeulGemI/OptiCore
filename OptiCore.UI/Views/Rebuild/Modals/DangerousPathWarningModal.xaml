@@ -1,0 +1,129 @@
+<Window x:Class="OptiCore.UI.Views.Rebuild.Modals.DangerousPathWarningModal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="460" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False">
+
+    <Window.Resources>
+        <Style x:Key="DarkCheckboxStyle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextBody}"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border x:Name="Box" Width="16" Height="16" CornerRadius="4"
+                                    Background="{DynamicResource ThemeBgSubtle}" BorderBrush="#FF52525B" BorderThickness="1.2"
+                                    Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Path x:Name="CheckMark" Visibility="Collapsed"
+                                      Data="M 3,8 L 6.5,11.5 L 13,4.5"
+                                      Stroke="#FFFFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="#FFE11D48"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#FFFB7185"/>
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#FFFB7185"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="{DynamicResource ThemeBgCard}" BorderBrush="#FFE11D48" BorderThickness="1.2" CornerRadius="10" Padding="22,20">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 헤더 -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,12">
+                <Border Width="28" Height="28" CornerRadius="6" Background="#FF4C0519" BorderBrush="#FFE11D48" BorderThickness="1" Margin="0,0,10,0">
+                    <Path Data="{DynamicResource IconActionWarning}" Fill="#FFFB7185" Width="14" Height="14" Stretch="Uniform"
+                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="시스템 핵심 경로 보호 경고" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}"/>
+                    <TextBlock Text="위험 디렉터리 접근이 감지되어 2중 잠금이 작동했습니다." FontSize="11" Foreground="#FFFB7185"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 감지 경로 박스 -->
+            <Border Grid.Row="1" Background="{DynamicResource ThemeBgSubtle}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock x:Name="TxtTargetPath" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimary}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtDangerReason" FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 경고 안내 -->
+            <TextBlock Grid.Row="2" FontSize="11.5" Foreground="{DynamicResource ThemeTextBody}" TextWrapping="Wrap" LineHeight="18" Margin="0,0,0,14"
+                       Text="Windows 시스템 파일, 설치 프로그램, 게임 클라이언트 핵심 파일을 임의로 이동하거나 삭제할 경우 운영체제 오류 또는 게임 실행 불가가 발생할 수 있습니다. 정말로 해당 경로를 분석 대상으로 등록하시겠습니까?"/>
+
+            <!-- 2중 잠금 해제 체크박스 -->
+            <Border Grid.Row="3" Background="#FF271217" BorderBrush="#FF7F1D1D" BorderThickness="1" CornerRadius="6" Padding="10,9" Margin="0,0,0,16">
+                <CheckBox x:Name="ChkAcknowledge" Style="{StaticResource DarkCheckboxStyle}"
+                          Content="주의사항을 인지했으며 시스템 파일 보호 정책을 이해했습니다"/>
+            </Border>
+
+            <!-- 하단 버튼 -->
+            <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="취소" Width="76" Height="32" Margin="0,0,8,0" Cursor="Hand"
+                        Foreground="{DynamicResource ThemeTextSecondary}" FontSize="12" FontWeight="SemiBold" Click="OnCancelClick">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Background="{DynamicResource ThemeBgHover}" BorderBrush="{DynamicResource ThemeBorderStrong}" BorderThickness="1" CornerRadius="6">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+                <Button x:Name="BtnApprovePath" Content="경로 등록" Width="100" Height="32" Cursor="Hand"
+                        IsEnabled="{Binding IsChecked, ElementName=ChkAcknowledge}"
+                        Foreground="{DynamicResource ThemeTextPrimary}" FontSize="12" FontWeight="Bold" Click="OnApproveClick">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Background="#FFE11D48" CornerRadius="6">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#FFBE123C"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource ThemeTextMuted}"/>
+                                    <Setter Property="Cursor" Value="Arrow"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

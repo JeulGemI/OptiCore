@@ -12,7 +12,7 @@
         AllowsTransparency="True"
         ShowInTaskbar="False"
         Background="Transparent"
-        Foreground="#FFFFFFFF">
+        Foreground="{DynamicResource ThemeTextPrimary}">
 
     <Window.Resources>
         <!-- 8px 다크 슬림 ScrollBar Thumb 스타일 -->
@@ -22,13 +22,13 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type Thumb}">
-                        <Border x:Name="ThumbBorder" Background="#FF2E2E33" CornerRadius="4"/>
+                        <Border x:Name="ThumbBorder" Background="{DynamicResource ThemeScrollThumb}" CornerRadius="4"/>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF3F3F46"/>
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="{DynamicResource ThemeScrollThumbHover}"/>
                             </Trigger>
                             <Trigger Property="IsDragging" Value="True">
-                                <Setter TargetName="ThumbBorder" Property="Background" Value="#FF52525B"/>
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="{DynamicResource ThemeScrollThumbHover}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -37,7 +37,7 @@
         </Style>
 
         <Style TargetType="{x:Type ScrollBar}">
-            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgSubtle}"/>
             <Setter Property="Width" Value="8"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -56,9 +56,9 @@
 
         <!-- 다크 TextBox 스타일 -->
         <Style x:Key="DarkTextBoxStyle" TargetType="TextBox">
-            <Setter Property="Background" Value="#FF111114"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgSubtle}"/>
             <Setter Property="Foreground" Value="#FFFFFFFF"/>
-            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderDefault}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Padding" Value="8,4"/>
@@ -73,7 +73,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF3F3F46"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ThemeBorderStrong}"/>
                             </Trigger>
                             <Trigger Property="IsFocused" Value="True">
                                 <Setter TargetName="Bd" Property="BorderBrush" Value="#FF2563EB"/>
@@ -86,7 +86,7 @@
 
         <!-- 다크 ComboBox 스타일 -->
         <ControlTemplate x:Key="DarkComboToggleTemplate" TargetType="ToggleButton">
-            <Border x:Name="ToggleBorder" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="4">
+            <Border x:Name="ToggleBorder" Background="{DynamicResource ThemeBgSubtle}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="4">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -103,9 +103,9 @@
         </ControlTemplate>
 
         <Style x:Key="DarkComboBoxStyle" TargetType="ComboBox">
-            <Setter Property="Background" Value="#FF111114"/>
-            <Setter Property="Foreground" Value="#FFFFFFFF"/>
-            <Setter Property="BorderBrush" Value="#FF2E2E33"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgSubtle}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderDefault}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -119,7 +119,7 @@
                                               Margin="10,0,26,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
                             <Popup Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
                                 <Grid MinWidth="{TemplateBinding ActualWidth}" MaxHeight="180" SnapsToDevicePixels="True">
-                                    <Border Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="4" Margin="0,3,0,0">
+                                    <Border Background="{DynamicResource ThemeBgCard}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="4" Margin="0,3,0,0">
                                         <ScrollViewer SnapsToDevicePixels="True">
                                             <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
                                         </ScrollViewer>
@@ -133,8 +133,8 @@
         </Style>
 
         <Style TargetType="ComboBoxItem">
-            <Setter Property="Background" Value="#FF18181B"/>
-            <Setter Property="Foreground" Value="#FFD4D4D8"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgCard}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextBody}"/>
             <Setter Property="Padding" Value="10,6"/>
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -146,11 +146,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBd" Property="Background" Value="#FF222226"/>
+                                <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource ThemeBgHover}"/>
                                 <Setter Property="Foreground" Value="#FFFFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBd" Property="Background" Value="#FF1E293B"/>
+                                <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource ThemeAccentBg}"/>
                                 <Setter Property="Foreground" Value="#FF60A5FA"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -177,10 +177,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBd" Property="Background" Value="#FF1E1E24"/>
+                                <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource ThemeBgHover}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBd" Property="Background" Value="#FF1E293B"/>
+                                <Setter TargetName="ItemBd" Property="Background" Value="{DynamicResource ThemeAccentBg}"/>
                                 <Setter TargetName="ItemBd" Property="BorderBrush" Value="#FF2563EB"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -209,8 +209,10 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#FFE11D48"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
                                 <Setter TargetName="CrossPath" Property="Stroke" Value="#FFFFFFFF"/>
-                            </Trigger>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+</Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#FFBE123C"/>
                             </Trigger>
@@ -248,9 +250,9 @@
         </Style>
 
         <Style x:Key="SecondaryButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#FF27272A"/>
-            <Setter Property="BorderBrush" Value="#FF3F3F46"/>
-            <Setter Property="Foreground" Value="#FFA1A1AA"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeBorderStrong}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextSecondary}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -264,9 +266,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF3F3F46"/>
-                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
-                            </Trigger>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeAccentSoftBg}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
+                            
+                                <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorder}"/>
+</Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -299,7 +303,7 @@
     </Window.Resources>
 
     <!-- 외곽 카드 컨테이너 (#18181B / #2E2E33, Radius 8, Padding 20) -->
-    <Border Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="8" Padding="20">
+    <Border Background="{DynamicResource ThemeBgCard}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="8" Padding="20">
         <Grid>
             <Grid.RowDefinitions>
                 <!-- 섹션 1: 상단 헤더 라인 (창 이동 금지) -->
@@ -322,8 +326,8 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="게임 프로필 직접 추가" FontSize="16" FontWeight="Bold" Foreground="#FFFFFFFF"/>
-                    <TextBlock Text="실행 중인 게임을 선택하거나 직접 실행 파일을 지정하세요." FontSize="11" Foreground="#FFA1A1AA" Margin="0,3,0,0"/>
+                    <TextBlock Text="게임 프로필 직접 추가" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}"/>
+                    <TextBlock Text="실행 중인 게임을 선택하거나 직접 실행 파일을 지정하세요." FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,3,0,0"/>
                 </StackPanel>
 
                 <!-- 우측 상단 닫기 [X] 버튼 (2.2px 두께 벡터 패스 적용) -->
@@ -342,7 +346,7 @@
 
                 <!-- 컨트롤 바: 라벨 + 투명 하이퍼링크 새로고침 버튼 -->
                 <Grid Grid.Row="0" Margin="0,0,0,6">
-                    <TextBlock Text="실행 중인 프로세스 목록" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                    <TextBlock Text="실행 중인 프로세스 목록" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimary}" VerticalAlignment="Center"/>
                     <Button HorizontalAlignment="Right" Style="{StaticResource HyperlinkTextButtonStyle}"
                             Click="OnRefreshProcessesClick">
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -353,7 +357,7 @@
                 </Grid>
 
                 <!-- 프로세스 뷰포트 (Height="170" 고정) -->
-                <Border Grid.Row="1" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6" Height="170">
+                <Border Grid.Row="1" Background="{DynamicResource ThemeBgSubtle}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="6" Height="170">
                     <ListBox x:Name="ProcessListBox"
                              Background="Transparent"
                              BorderThickness="0"
@@ -374,19 +378,19 @@
 
                                     <!-- 16x16 실행 파일 아이콘 슬롯 -->
                                     <Border Grid.Column="0" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center"
-                                            Background="#FF27272A" CornerRadius="3">
-                                        <TextBlock Text="EXE" FontSize="8" FontWeight="Bold" Foreground="#FFA1A1AA"
+                                            Background="{DynamicResource ThemeBgHover}" CornerRadius="3">
+                                        <TextBlock Text="EXE" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource ThemeTextSecondary}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
 
                                     <!-- 중앙: 프로세스 실행 파일명 및 창 제목 -->
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding ProcessName}" FontSize="12" FontWeight="Bold" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock Text="{Binding WindowTitle}" FontSize="11" Foreground="#FFA1A1AA" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                        <TextBlock Text="{Binding ProcessName}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding WindowTitle}" FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
                                     </StackPanel>
 
                                     <!-- 우측: PID 텍스트 -->
-                                    <TextBlock Grid.Column="2" Text="{Binding PidText}" FontSize="11" Foreground="#FF71717A"
+                                    <TextBlock Grid.Column="2" Text="{Binding PidText}" FontSize="11" Foreground="{DynamicResource ThemeTextMuted}"
                                                VerticalAlignment="Center" Margin="10,0,6,0"/>
                                 </Grid>
                             </DataTemplate>
@@ -400,7 +404,7 @@
             <!-- ========================================================================= -->
             <StackPanel Grid.Row="2" Margin="0,12,0,0">
                 <!-- 런처 플랫폼 선택 드롭다운 -->
-                <TextBlock Text="런처 플랫폼" FontSize="11" Foreground="#FFA1A1AA" Margin="0,0,0,4"/>
+                <TextBlock Text="런처 플랫폼" FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,0,0,4"/>
                 <ComboBox x:Name="ComboLauncherPlatform" Height="32" Style="{StaticResource DarkComboBoxStyle}" SelectedIndex="0">
                     <ComboBoxItem Content="Direct (단독 실행)"/>
                     <ComboBoxItem Content="Steam"/>
@@ -410,11 +414,11 @@
                 </ComboBox>
 
                 <!-- 게임 표시 이름 입력 필드 -->
-                <TextBlock Text="게임 표시 이름" FontSize="11" Foreground="#FFA1A1AA" Margin="0,8,0,4"/>
+                <TextBlock Text="게임 표시 이름" FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,8,0,4"/>
                 <TextBox x:Name="TxtGameName" Height="32" Style="{StaticResource DarkTextBoxStyle}"/>
 
                 <!-- 실행 파일 경로 입력 필드 및 [찾아보기] 서브 버튼 -->
-                <TextBlock Text="실행 파일 경로 (.exe)" FontSize="11" Foreground="#FFA1A1AA" Margin="0,8,0,4"/>
+                <TextBlock Text="실행 파일 경로 (.exe)" FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,8,0,4"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>

@@ -6,7 +6,27 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Themes/Icons.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
+                        </ResourceDictionary.MergedDictionaries>
+            <!-- OptiCore 3종 테마 동적 브러시 기본값 (OLED) -->
+            <SolidColorBrush x:Key="ThemeBgBase" Color="#FF09090B"/>
+            <SolidColorBrush x:Key="ThemeBgSidebar" Color="#FF0F0F12"/>
+            <SolidColorBrush x:Key="ThemeBgSubtle" Color="#FF111114"/>
+            <SolidColorBrush x:Key="ThemeBgCard" Color="#FF18181B"/>
+            <SolidColorBrush x:Key="ThemeBgHover" Color="#FF27272A"/>
+            <SolidColorBrush x:Key="ThemeBorderSubtle" Color="#FF232328"/>
+            <SolidColorBrush x:Key="ThemeBorderMuted" Color="#FF27272A"/>
+            <SolidColorBrush x:Key="ThemeBorderDefault" Color="#FF2E2E33"/>
+            <SolidColorBrush x:Key="ThemeBorderStrong" Color="#FF3F3F46"/>
+            <SolidColorBrush x:Key="ThemeTextPrimary" Color="#FFFFFFFF"/>
+            <SolidColorBrush x:Key="ThemeTextBody" Color="#FFE4E4E7"/>
+            <SolidColorBrush x:Key="ThemeTextSecondary" Color="#FFA1A1AA"/>
+            <SolidColorBrush x:Key="ThemeTextMuted" Color="#FF71717A"/>
+            <SolidColorBrush x:Key="ThemeAccentBg" Color="#FF1E293B"/>
+            <SolidColorBrush x:Key="ThemeAccentSoftBg" Color="#FF242B38"/>
+            <SolidColorBrush x:Key="ThemeAccentBorder" Color="#FF2563EB"/>
+            <SolidColorBrush x:Key="ThemeAccentText" Color="#FF60A5FA"/>
+            <SolidColorBrush x:Key="ThemeScrollThumb" Color="#FF3F3F46"/>
+            <SolidColorBrush x:Key="ThemeScrollThumbHover" Color="#FF52525B"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

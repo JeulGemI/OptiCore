@@ -11,7 +11,7 @@ public static class GlobalConstants
 {
     // ---- 프로그램 식별 ----
     public const string AppName = "OptiCore";
-    public const string AppVersion = "3.6.0";  // v3.5.0_delta: G-1 GPU 바인딩 + G-2 사양 진단
+    public const string AppVersion = "1.3.7.0";  // v3.5.0_delta: G-1 GPU 바인딩 + G-2 사양 진단
 
     // ---- GitHub 저장소 (자동 업데이트) ----
     public const string GithubOwner = "JeulGemI";

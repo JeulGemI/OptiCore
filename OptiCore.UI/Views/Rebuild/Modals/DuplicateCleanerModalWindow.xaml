@@ -10,6 +10,36 @@
         ShowInTaskbar="False">
 
     <Window.Resources>
+        <Style x:Key="ModalCloseRedHoverBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextSecondary}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFE11D48"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FFBE123C"/>
+                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="ModalPrimaryBtnStyle" TargetType="Button">
             <Setter Property="Background" Value="#FF2563EB"/>
             <Setter Property="Foreground" Value="#FFFFFFFF"/>
@@ -27,10 +57,12 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#FF3B82F6"/>
-                            </Trigger>
+                            
+                                <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorder}"/>
+</Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF27272A"/>
-                                <Setter Property="Foreground" Value="#FF71717A"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ThemeTextMuted}"/>
                                 <Setter Property="Cursor" Value="Arrow"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -40,8 +72,8 @@
         </Style>
 
         <Style x:Key="ModalSecondaryBtnStyle" TargetType="Button">
-            <Setter Property="Background" Value="#FF27272A"/>
-            <Setter Property="Foreground" Value="#FFE4E4E7"/>
+            <Setter Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextBody}"/>
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="12,0"/>
@@ -50,14 +82,16 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="#FF3F3F46" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource ThemeBorderStrong}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF3F3F46"/>
-                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
-                            </Trigger>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeAccentSoftBg}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
+                            
+                                <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorder}"/>
+</Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45"/>
                                 <Setter Property="Cursor" Value="Arrow"/>
@@ -69,7 +103,7 @@
         </Style>
 
         <Style x:Key="VaultCheckStyle" TargetType="CheckBox">
-            <Setter Property="Foreground" Value="#FFE4E4E7"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextBody}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -77,7 +111,7 @@
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border x:Name="Box" Width="16" Height="16" CornerRadius="4"
-                                    Background="#FF111114" BorderBrush="#FF52525B" BorderThickness="1.2"
+                                    Background="{DynamicResource ThemeBgSubtle}" BorderBrush="#FF52525B" BorderThickness="1.2"
                                     Margin="0,0,8,0" VerticalAlignment="Center">
                                 <Path x:Name="CheckMark" Visibility="Collapsed"
                                       Data="M 3,8 L 6.5,11.5 L 13,4.5"
@@ -112,7 +146,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
                         <Grid>
-                            <Border x:Name="PART_Track" Background="#FF27272A" CornerRadius="4"/>
+                            <Border x:Name="PART_Track" Background="{DynamicResource ThemeBgHover}" CornerRadius="4"/>
                             <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="#FF38BDF8" CornerRadius="4"/>
                         </Grid>
                     </ControlTemplate>
@@ -132,7 +166,7 @@
                                 <Thumb>
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Border Background="#FF3F3F46" CornerRadius="3"/>
+                                            <Border Background="{DynamicResource ThemeScrollThumb}" CornerRadius="3"/>
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
@@ -144,7 +178,7 @@
         </Style>
     </Window.Resources>
 
-    <Border Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="10" Padding="20,18">
+    <Border Background="{DynamicResource ThemeBgCard}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="10" Padding="20,18">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -159,40 +193,22 @@
                     <Path Data="{DynamicResource IconActionSearch}" Fill="#FF38BDF8" Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="중복 파일 정밀 분석기" FontSize="16" FontWeight="Bold" Foreground="#FFFFFFFF"/>
-                            <Border Background="#FF1E293B" BorderBrush="#FF3B82F6" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="중복 파일 정밀 분석기" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}"/>
+                            <Border Background="{DynamicResource ThemeAccentBg}" BorderBrush="#FF3B82F6" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="3-Layer 가변 오차 · Top 5" FontSize="10" FontWeight="SemiBold" Foreground="#FF60A5FA"/>
                             </Border>
                         </StackPanel>
                         <TextBlock Text="파일명 유사도(30%) + 가변 용량 오차(30%) + 4KB 청크 해시(40%) 기반 70점 이상 후보 선별"
-                                   FontSize="11" Foreground="#FFA1A1AA" Margin="0,2,0,0"/>
+                                   FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,2,0,0"/>
                     </StackPanel>
                 </StackPanel>
 
-                <Button x:Name="BtnCloseHeader" Content="✕" Width="30" Height="30" HorizontalAlignment="Right" VerticalAlignment="Top"
-                        Cursor="Hand" Foreground="#FFA1A1AA" FontSize="13" Click="OnCloseClick">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bd" Background="Transparent" CornerRadius="6">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="#FF27272A"/>
-                                    <Setter Property="Foreground" Value="#FFFFFFFF"/>
-                                </Trigger>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter Property="Opacity" Value="0.35"/>
-                                    <Setter Property="Cursor" Value="Arrow"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
+                <Button Style="{StaticResource ModalCloseRedHoverBtnStyle}" x:Name="BtnCloseHeader" Content="✕" Width="30" Height="30" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Cursor="Hand" FontSize="13" Click="OnCloseClick"/>
             </Grid>
 
             <!-- [Row 1] 대상 경로 지정 + 분석 시작 바 -->
-            <Border Grid.Row="1" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+            <Border Grid.Row="1" Background="{DynamicResource ThemeBgSubtle}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -202,13 +218,13 @@
 
                     <TextBox x:Name="TxtTargetPath" Grid.Column="0" Height="32" Padding="10,0"
                              VerticalContentAlignment="Center" FontSize="12"
-                             Background="#FF18181B" Foreground="#FFFFFFFF" CaretBrush="#FF38BDF8"
-                             BorderBrush="#FF2E2E33" BorderThickness="1" Margin="0,0,8,0"/>
+                             Background="{DynamicResource ThemeBgCard}" Foreground="{DynamicResource ThemeTextPrimary}" CaretBrush="#FF38BDF8"
+                             BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" Margin="0,0,8,0"/>
 
                     <Button x:Name="BtnBrowseFolder" Grid.Column="1" Style="{StaticResource ModalSecondaryBtnStyle}"
                             Margin="0,0,8,0" Click="OnBrowseFolderClick">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="{DynamicResource IconActionFolder}" Fill="#FFE4E4E7" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Path Data="{DynamicResource IconActionFolder}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBlock Text="폴더 선택" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -216,7 +232,7 @@
                     <Button x:Name="BtnStartScan" Grid.Column="2" Style="{StaticResource ModalPrimaryBtnStyle}"
                             MinWidth="112" Click="OnStartScanClick">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="{DynamicResource IconActionSearch}" Fill="#FFFFFFFF" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Path Data="{DynamicResource IconActionSearch}" Fill="{DynamicResource ThemeTextPrimary}" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBlock x:Name="TxtScanBtnLabel" Text="정밀 분석" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -224,25 +240,25 @@
             </Border>
 
             <!-- [Row 2] 중앙 Top 5 대칭 카드 리스트 + 진행률 패널 -->
-            <Border Grid.Row="2" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="8" Padding="10">
+            <Border Grid.Row="2" Background="{DynamicResource ThemeBgSubtle}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="8" Padding="10">
                 <Grid>
                     <!-- 빈 상태 / 분석 진행률 패널 -->
                     <StackPanel x:Name="EmptyStatePanel" HorizontalAlignment="Center" VerticalAlignment="Center" Width="520">
                         <Path Data="{DynamicResource IconActionSecurity}" Fill="#FF3F3F46" Width="32" Height="32" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10"/>
                         <TextBlock x:Name="TxtEmptyStateTitle" Text="분석할 폴더를 선택하고 [정밀 분석]을 클릭하세요."
-                                   FontSize="13.5" FontWeight="SemiBold" Foreground="#FFD4D4D8" HorizontalAlignment="Center" TextAlignment="Center"/>
+                                   FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextBody}" HorizontalAlignment="Center" TextAlignment="Center"/>
                         <TextBlock x:Name="TxtEmptyStateSub" Text="생성일이 가장 오래된 파일을 원본 추정으로 보호하고, 유사도 상위 5개 그룹만 안전하게 제시합니다."
-                                   FontSize="11" Foreground="#FF71717A" Margin="0,5,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                                   FontSize="11" Foreground="{DynamicResource ThemeTextMuted}" Margin="0,5,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
 
                         <!-- 0~100% 진행률 바 영역 (분석 중에만 표시) -->
                         <StackPanel x:Name="ScanProgressPanel" Visibility="Collapsed" Margin="0,18,0,0">
                             <DockPanel Margin="0,0,0,6">
-                                <TextBlock x:Name="TxtScanProgressDetail" Text="분석 진행 중..." FontSize="11.5" Foreground="#FFA1A1AA" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtScanProgressDetail" Text="분석 진행 중..." FontSize="11.5" Foreground="{DynamicResource ThemeTextSecondary}" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="TxtScanPercent" Text="0%" FontSize="12.5" FontWeight="Bold" Foreground="#FF38BDF8" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </DockPanel>
                             <ProgressBar x:Name="ScanProgressBar" Style="{StaticResource DarkProgressBarStyle}" Value="0"/>
                             <TextBlock Text="분석이 완료될 때까지 다른 버튼 조작 및 창 닫기가 일시 잠금됩니다."
-                                       FontSize="10.5" Foreground="#FF71717A" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                                       FontSize="10.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
                         </StackPanel>
                     </StackPanel>
 
@@ -250,7 +266,7 @@
                         <ItemsControl x:Name="TopCardsItemsControl" Margin="0,0,4,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                                    <Border Background="{DynamicResource ThemeBgCard}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
                                         <Grid>
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto"/>
@@ -264,7 +280,7 @@
                                                     <Border Background="#FF102A43" BorderBrush="#FF38BDF8" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,8,0">
                                                         <TextBlock Text="{Binding ScoreBadgeText}" FontSize="10.5" FontWeight="Bold" Foreground="#FF38BDF8"/>
                                                     </Border>
-                                                    <TextBlock Text="{Binding ScoreBreakdownText}" FontSize="10.5" Foreground="#FF71717A" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding ScoreBreakdownText}" FontSize="10.5" Foreground="{DynamicResource ThemeTextMuted}" VerticalAlignment="Center"/>
                                                 </StackPanel>
 
                                                 <Border HorizontalAlignment="Right" Background="#FF064E3B" BorderBrush="#FF10B981" BorderThickness="1" CornerRadius="4" Padding="7,2">
@@ -279,20 +295,20 @@
                                                     <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
 
-                                                <Border Grid.Column="0" Background="#FF111114" BorderBrush="#FF1E3A5F" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                                <Border Grid.Column="0" Background="{DynamicResource ThemeBgSubtle}" BorderBrush="#FF1E3A5F" BorderThickness="1" CornerRadius="6" Padding="10,8">
                                                     <StackPanel>
                                                         <DockPanel Margin="0,0,0,3">
-                                                            <Border DockPanel.Dock="Left" Background="#FF1E293B" CornerRadius="3" Padding="5,1" Margin="0,0,6,0">
+                                                            <Border DockPanel.Dock="Left" Background="{DynamicResource ThemeAccentBg}" CornerRadius="3" Padding="5,1" Margin="0,0,6,0">
                                                                 <TextBlock Text="원본 추정 (보존)" FontSize="9.5" FontWeight="Bold" Foreground="#FF60A5FA"/>
                                                             </Border>
-                                                            <TextBlock Text="{Binding OriginalFile.SizeText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#FFE4E4E7" HorizontalAlignment="Right"/>
+                                                            <TextBlock Text="{Binding OriginalFile.SizeText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextBody}" HorizontalAlignment="Right"/>
                                                         </DockPanel>
-                                                        <TextBlock Text="{Binding OriginalFile.FileName}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" ToolTip="{Binding OriginalFile.FullPath}"/>
-                                                        <TextBlock Text="{Binding OriginalFile.CreationTimeText, StringFormat=생성일: {0}}" FontSize="10" Foreground="#FF71717A" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding OriginalFile.FileName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding OriginalFile.FullPath}"/>
+                                                        <TextBlock Text="{Binding OriginalFile.CreationTimeText, StringFormat=생성일: {0}}" FontSize="10" Foreground="{DynamicResource ThemeTextMuted}" Margin="0,2,0,0"/>
                                                     </StackPanel>
                                                 </Border>
 
-                                                <Border Grid.Column="2" Background="#FF1A1215" BorderBrush="#FF7F1D1D" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                                <Border Grid.Column="2" Background="{DynamicResource ThemeBgSubtle}" BorderBrush="#FF7F1D1D" BorderThickness="1" CornerRadius="6" Padding="10,8">
                                                     <StackPanel>
                                                         <DockPanel Margin="0,0,0,3">
                                                             <Border DockPanel.Dock="Left" Background="#FF4C0519" CornerRadius="3" Padding="5,1" Margin="0,0,6,0">
@@ -300,8 +316,8 @@
                                                             </Border>
                                                             <TextBlock Text="{Binding DuplicateFile.SizeText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#FFFB7185" HorizontalAlignment="Right"/>
                                                         </DockPanel>
-                                                        <TextBlock Text="{Binding DuplicateFile.FileName}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" ToolTip="{Binding DuplicateFile.FullPath}"/>
-                                                        <TextBlock Text="{Binding DuplicateFile.CreationTimeText, StringFormat=생성일: {0}}" FontSize="10" Foreground="#FFA1A1AA" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding DuplicateFile.FileName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DuplicateFile.FullPath}"/>
+                                                        <TextBlock Text="{Binding DuplicateFile.CreationTimeText, StringFormat=생성일: {0}}" FontSize="10" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,2,0,0"/>
                                                     </StackPanel>
                                                 </Border>
                                             </Grid>
@@ -325,7 +341,7 @@
                     <CheckBox x:Name="ChkMoveToVault" IsChecked="True" Style="{StaticResource VaultCheckStyle}"
                               Content="안전 보관 폴더(.vault)로 이동 (완전 삭제 대신 복구 가능한 보관 폴더로 이동)"/>
                     <TextBlock x:Name="TxtStatusSummary" Text="준비 완료 · 기본 경로: 다운로드 폴더"
-                               FontSize="11" Foreground="#FFA1A1AA" Margin="24,3,0,0"/>
+                               FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}" Margin="24,3,0,0"/>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -333,7 +349,7 @@
                     <Button x:Name="BtnExecuteClean" Style="{StaticResource ModalPrimaryBtnStyle}" Background="#FFE11D48"
                             IsEnabled="False" MinWidth="130" Click="OnExecuteCleanClick">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="{DynamicResource IconActionDelete}" Fill="#FFFFFFFF" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Path Data="{DynamicResource IconActionDelete}" Fill="{DynamicResource ThemeTextPrimary}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBlock Text="선택 항목 정리" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>

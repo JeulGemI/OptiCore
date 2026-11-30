@@ -1,3 +1,4 @@
+using OptiCore.UI.Themes;
 using System.Windows;
 
 namespace OptiCore.UI.Views.Rebuild.Modals

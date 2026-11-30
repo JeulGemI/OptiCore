@@ -1,3 +1,4 @@
+using OptiCore.UI.Themes;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;

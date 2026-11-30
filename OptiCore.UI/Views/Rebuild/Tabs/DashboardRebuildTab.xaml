@@ -4,7 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignHeight="760" d:DesignWidth="940"
-             Foreground="#FFFFFFFF">
+             Foreground="{DynamicResource ThemeTextPrimary}">
 
     <UserControl.Resources>
         <!-- 블루 프라이머리 액션 버튼 스타일 -->
@@ -24,13 +24,15 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#FF3B82F6"/>
-                            </Trigger>
+                            
+                                <Setter Property="BorderBrush" Value="{DynamicResource ThemeAccentBorder}"/>
+</Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#FF1D4ED8"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF27272A"/>
-                                <Setter Property="Foreground" Value="#FF71717A"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ThemeTextMuted}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -40,7 +42,7 @@
 
         <!-- 딥 다크 ComboBoxItem 스타일 -->
         <Style x:Key="DarkComboBoxItemStyle" TargetType="ComboBoxItem">
-            <Setter Property="Foreground" Value="#FFE4E4E7"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextBody}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Padding" Value="10,7"/>
             <Setter Property="FontSize" Value="11.5"/>
@@ -53,12 +55,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF1E293B"/>
-                                <Setter Property="Foreground" Value="#FF60A5FA"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeAccentBg}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ThemeAccentText}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#FF2563EB"/>
-                                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -68,7 +70,7 @@
 
         <!-- 딥 다크 ComboBox 토글 버튼 -->
         <ControlTemplate x:Key="DarkComboBoxToggleTemplate" TargetType="ToggleButton">
-            <Border x:Name="Bd" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6">
+            <Border x:Name="Bd" Background="{DynamicResource ThemeBgSubtle}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="6">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -90,7 +92,7 @@
 
         <!-- 딥 다크 ComboBox 스타일 -->
         <Style x:Key="DarkComboBoxStyle" TargetType="ComboBox">
-            <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="ItemContainerStyle" Value="{StaticResource DarkComboBoxItemStyle}"/>
@@ -109,7 +111,7 @@
                             <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
                                    AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
                                 <Border Margin="0,4,0,0" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="220"
-                                        Background="#FF18181B" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6" Padding="2">
+                                        Background="{DynamicResource ThemeBgCard}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="6" Padding="2">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                                         <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
                                     </ScrollViewer>
@@ -139,15 +141,15 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,16">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Path Data="{DynamicResource IconDashboard}" Fill="#FF60A5FA" Width="20" Height="20" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                <TextBlock FontSize="20" FontWeight="Bold" Foreground="#FFFFFFFF" Text="대시보드" VerticalAlignment="Center"/>
+                <TextBlock FontSize="20" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}" Text="대시보드" VerticalAlignment="Center"/>
             </StackPanel>
-            <TextBlock FontSize="12" Foreground="#FFA1A1AA" Margin="0,4,0,0" Text="시스템 핵심 자원 상태 및 실시간 게이밍 관제"/>
+            <TextBlock FontSize="12" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,4,0,0" Text="시스템 핵심 자원 상태 및 실시간 게이밍 관제"/>
         </StackPanel>
 
         <!-- ================================================================= -->
         <!-- [Row 1] 컴퓨터 자원 실시간 그래프 & 인라인 메트릭 뱃지 (높이 210px)  -->
         <!-- ================================================================= -->
-        <Border Grid.Row="1" Background="#FF18181B" BorderBrush="#FF2E2E33"
+        <Border Grid.Row="1" Background="{DynamicResource ThemeBgCard}" BorderBrush="{DynamicResource ThemeBorderDefault}"
                 BorderThickness="1" CornerRadius="8" Padding="16,12" Height="210" Margin="0,0,0,14">
             <Grid>
                 <Grid.RowDefinitions>
@@ -162,12 +164,37 @@
                         <Path Width="15" Height="15" Stretch="Uniform" Margin="0,0,8,0"
                               Fill="#FF38BDF8" Data="{DynamicResource IconDashboard}"/>
                         <TextBlock Text="컴퓨터 자원 실시간 그래프 (60s)" FontWeight="Bold" FontSize="13"
-                                   Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                                   Foreground="{DynamicResource ThemeTextPrimary}" VerticalAlignment="Center"/>
+
+                        <Button x:Name="BtnToggleFloatingWidget" Click="OnToggleFloatingWidgetClick"
+                                Margin="10,0,0,0" Padding="9,3" Cursor="Hand"
+                                Foreground="{DynamicResource ThemeTextBody}" FontSize="10.5" FontWeight="SemiBold"
+                                ToolTip="게임 오버레이용 독립 자원 그래프 플로팅 위젯을 켜거나 끕니다.">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" Background="{DynamicResource ThemeBgHover}" BorderBrush="{DynamicResource ThemeBorderStrong}"
+                                            BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#FF38BDF8"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="DotWidgetState" Width="6" Height="6" Fill="#FF71717A" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock x:Name="TxtWidgetBtnLabel" Text="플로팅 위젯" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <!-- CPU 뱃지 (#38BDF8) -->
-                        <Border Background="#FF102A43" BorderBrush="#FF38BDF8" BorderThickness="1"
+                        <Border Background="#FF0C4A6E" BorderBrush="#FF38BDF8" BorderThickness="1"
                                 CornerRadius="4" Padding="8,3" Margin="0,0,6,0">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="CPU " FontSize="11" FontWeight="Bold" Foreground="#FF38BDF8"/>
@@ -211,15 +238,15 @@
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="100%" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-                        <TextBlock Grid.Row="1" Text="80%"  FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-                        <TextBlock Grid.Row="2" Text="60%"  FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-                        <TextBlock Grid.Row="3" Text="40%"  FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-                        <TextBlock Grid.Row="4" Text="20%"  FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        <TextBlock Grid.Row="0" Text="100%" FontSize="9.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        <TextBlock Grid.Row="1" Text="80%"  FontSize="9.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        <TextBlock Grid.Row="2" Text="60%"  FontSize="9.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        <TextBlock Grid.Row="3" Text="40%"  FontSize="9.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        <TextBlock Grid.Row="4" Text="20%"  FontSize="9.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
                     </Grid>
 
                     <!-- 보조선 + 폴리라인 캔버스 -->
-                    <Border Grid.Column="1" Background="#FF111114" BorderBrush="#FF27272A" BorderThickness="1" CornerRadius="4">
+                    <Border Grid.Column="1" Background="{DynamicResource ThemeBgSubtle}" BorderBrush="{DynamicResource ThemeBorderMuted}" BorderThickness="1" CornerRadius="4">
                         <Grid>
                             <!-- 수평 보조선 5단 -->
                             <Grid IsHitTestVisible="False">
@@ -255,12 +282,12 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="60s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Left"/>
-                    <TextBlock Grid.Column="1" Text="50s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="40s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="3" Text="30s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="4" Text="20s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Center"/>
-                    <TextBlock Grid.Column="5" Text="10s" FontSize="9.5" Foreground="#FF71717A" HorizontalAlignment="Right"/>
+                    <TextBlock Grid.Column="0" Text="60s" FontSize="9.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Left"/>
+                    <TextBlock Grid.Column="1" Text="50s" FontSize="9.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="40s" FontSize="9.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Center"/>
+                    <TextBlock Grid.Column="3" Text="30s" FontSize="9.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Center"/>
+                    <TextBlock Grid.Column="4" Text="20s" FontSize="9.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Center"/>
+                    <TextBlock Grid.Column="5" Text="10s" FontSize="9.5" Foreground="{DynamicResource ThemeTextMuted}" HorizontalAlignment="Right"/>
                 </Grid>
             </Grid>
         </Border>
@@ -276,7 +303,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- [카드 A] 실시간 게이밍 관제 & 윈도우 전원 관리 -->
-            <Border Grid.Column="0" Background="#FF18181B" BorderBrush="#FF2E2E33"
+            <Border Grid.Column="0" Background="{DynamicResource ThemeBgCard}" BorderBrush="{DynamicResource ThemeBorderDefault}"
                     BorderThickness="1" CornerRadius="8" Padding="16,14">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -292,13 +319,13 @@
                             <TextBlock x:Name="TxtGameStatusBadge" Text="대기 중" FontSize="10" FontWeight="Bold" Foreground="#FF34D399"/>
                         </Border>
                         <TextBlock x:Name="TxtGameTitle" Text="실행 중인 게임 없음" FontSize="12.5" FontWeight="SemiBold"
-                                   Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
+                                   Foreground="{DynamicResource ThemeTextPrimary}" VerticalAlignment="Center"/>
                     </StackPanel>
 
                     <!-- 2. 가속 상태 서브 라벨 -->
                     <TextBlock Grid.Row="1" x:Name="TxtGameAccelerationStatus"
                                Text="시스템 응답 속도 가속(1ms) 및 MMCSS 대기 상태입니다."
-                               FontSize="11.5" Foreground="#FFA1A1AA"
+                               FontSize="11.5" Foreground="{DynamicResource ThemeTextSecondary}"
                                Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="17"/>
 
                     <!-- 3. 윈도우 전원 관리 옵션 퀵 스위처 -->
@@ -308,7 +335,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="전원 관리" FontSize="11.5" FontWeight="SemiBold"
-                                   Foreground="#FFA1A1AA" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                   Foreground="{DynamicResource ThemeTextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                         <ComboBox Grid.Column="1" x:Name="CboDashboardPowerPlan"
                                   Style="{StaticResource DarkComboBoxStyle}" Height="32"
                                   SelectionChanged="OnDashboardPowerPlanChanged">
@@ -323,7 +350,7 @@
             </Border>
 
             <!-- [카드 B] 스마트 메모리 최적화 (Tier 2/3 작업 메모리 회수) -->
-            <Border Grid.Column="2" Background="#FF18181B" BorderBrush="#FF2E2E33"
+            <Border Grid.Column="2" Background="{DynamicResource ThemeBgCard}" BorderBrush="{DynamicResource ThemeBorderDefault}"
                     BorderThickness="1" CornerRadius="8" Padding="16,14">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -335,17 +362,17 @@
                     <!-- 1. 헤더: 타이틀 + 보호 안내 뱃지 -->
                     <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="스마트 메모리 최적화" FontWeight="Bold" FontSize="13"
-                                   Foreground="#FFFFFFFF" VerticalAlignment="Center"/>
-                        <Border Background="#FF1E293B" BorderBrush="#FF3B82F6" BorderThickness="1"
+                                   Foreground="{DynamicResource ThemeTextPrimary}" VerticalAlignment="Center"/>
+                        <Border Background="{DynamicResource ThemeAccentBg}" BorderBrush="#FF3B82F6" BorderThickness="1"
                                 CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="Tier 0/1 상시 보호" FontSize="10" FontWeight="SemiBold" Foreground="#FF60A5FA"/>
+                            <TextBlock Text="Tier 0/1 상시 보호" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ThemeAccentText}"/>
                         </Border>
                     </StackPanel>
 
                     <!-- 2. 설명 문구 -->
                     <TextBlock Grid.Row="1" x:Name="TxtMemoryOptStatus"
                                Text="게임과 시스템에 영향을 주지 않고, 유휴 서비스(Tier 3) 및 백그라운드 앱(Tier 2)의 메모리를 안전하게 회수합니다."
-                               FontSize="11.5" Foreground="#FFA1A1AA"
+                               FontSize="11.5" Foreground="{DynamicResource ThemeTextSecondary}"
                                TextWrapping="Wrap" LineHeight="17" Margin="0,8,0,0"/>
 
                     <!-- 3. 원클릭 액션 버튼 + 30초 쿨타임 -->

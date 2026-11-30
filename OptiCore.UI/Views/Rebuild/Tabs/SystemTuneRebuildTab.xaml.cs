@@ -1,3 +1,4 @@
+using OptiCore.UI.Themes;
 using OptiCore.Services.System;
 using OptiCore.UI.Views.Rebuild.Modals;
 using OptiCore.UI.Views.Rebuild;
@@ -128,6 +129,16 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             Instance = this;
             TrayProgramListBox.ItemsSource = _trayPrograms;
             Loaded += OnLoaded;
+            RebuildThemeManager.ThemeChanged += OnThemeChanged;
+        }
+
+        private void OnThemeChanged(int _)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (_planBorders != null) UpdatePlanButtonStyles();
+                UpdateMmcssUi();
+            });
         }
 
         private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -179,15 +190,15 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
         {
             if (_planBorders == null) return;
 
-            var activeBg = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
-            var activeBorder = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
-            var activeFg = new SolidColorBrush(Color.FromRgb(0x60, 0xA5, 0xFA));
-            var activeSub = new SolidColorBrush(Color.FromRgb(0x93, 0xC5, 0xFD));
+            var activeBg = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+            var activeBorder = RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB");
+            var activeFg = RebuildThemeManager.GetBrush("ThemeAccentText", "#FF60A5FA");
+            var activeSub = RebuildThemeManager.CurrentThemeIndex == 2 ? RebuildThemeManager.GetBrush("ThemeAccentText", "#FF1E40AF") : new SolidColorBrush(Color.FromRgb(0x93, 0xC5, 0xFD));
 
-            var inactiveBg = new SolidColorBrush(Color.FromRgb(0x11, 0x11, 0x14));
-            var inactiveBorder = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33));
-            var inactiveFg = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA));
-            var inactiveSub = new SolidColorBrush(Color.FromRgb(0x71, 0x71, 0x7A));
+            var inactiveBg = RebuildThemeManager.GetBrush("ThemeBgSubtle", "#FF111114");
+            var inactiveBorder = RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33");
+            var inactiveFg = RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA");
+            var inactiveSub = RebuildThemeManager.GetBrush("ThemeTextMuted", "#FF71717A");
 
             for (int i = 0; i < _planBorders.Length; i++)
             {
@@ -325,15 +336,15 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
 
         private void UpdateMmcssUi()
         {
-            var activeBg = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
-            var activeBorder = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
-            var activeBadgeBg = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
-            var activeBadgeFg = Brushes.White;
+            var activeBg = RebuildThemeManager.GetBrush("ThemeAccentBg", "#FF1E293B");
+            var activeBorder = RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB");
+            var activeBadgeBg = RebuildThemeManager.GetBrush("ThemeAccentBorder", "#FF2563EB");
+            var activeBadgeFg = new SolidColorBrush(Colors.White);
 
-            var inactiveBg = new SolidColorBrush(Color.FromRgb(0x11, 0x11, 0x14));
-            var inactiveBorder = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33));
-            var inactiveBadgeBg = new SolidColorBrush(Color.FromRgb(0x27, 0x27, 0x2A));
-            var inactiveBadgeFg = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA));
+            var inactiveBg = RebuildThemeManager.GetBrush("ThemeBgSubtle", "#FF111114");
+            var inactiveBorder = RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33");
+            var inactiveBadgeBg = RebuildThemeManager.GetBrush("ThemeBgHover", "#FF27272A");
+            var inactiveBadgeFg = RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA");
 
             if (_isNetworkThrottlingDisabled)
             {
@@ -1024,8 +1035,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
 
             var rootBorder = new Border
             {
-                Background = new SolidColorBrush(Color.FromRgb(0x18, 0x18, 0x1B)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33)),
+                Background = RebuildThemeManager.GetBrush("ThemeBgCard", "#FF18181B"),
+                BorderBrush = RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(18, 16, 18, 16)
@@ -1041,7 +1052,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Text = "디스크 안전 정리 실행",
                 FontSize = 14,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White,
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF"),
                 Margin = new Thickness(0, 0, 0, 8)
             };
             Grid.SetRow(titleBlock, 0);
@@ -1051,7 +1062,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             {
                 Text = $"선택한 항목({targetSummary})의 파일을 정리하시겠습니까?\n삭제된 파일은 복구할 수 없으며, 게임 셰이더 캐시는 안전하게 보존됩니다.",
                 FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA)),
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA"),
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center,
                 LineHeight = 18
@@ -1072,7 +1083,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Width = 68,
                 Height = 28,
                 Margin = new Thickness(0, 0, 8, 0),
-                Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA)),
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA"),
                 FontSize = 11.5,
                 FontWeight = FontWeights.SemiBold,
                 Cursor = Cursors.Hand
@@ -1080,8 +1091,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             var cancelTemplate = new ControlTemplate(typeof(Button));
             var cancelBd = new FrameworkElementFactory(typeof(Border), "Bd");
             cancelBd.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
-            cancelBd.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x27, 0x27, 0x2A)));
-            cancelBd.SetValue(Border.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(0x3F, 0x3F, 0x46)));
+            cancelBd.SetValue(Border.BackgroundProperty, RebuildThemeManager.GetBrush("ThemeBgHover", "#FF27272A"));
+            cancelBd.SetValue(Border.BorderBrushProperty, RebuildThemeManager.GetBrush("ThemeBorderStrong", "#FF3F3F46"));
             cancelBd.SetValue(Border.BorderThicknessProperty, new Thickness(1));
             var cancelPresenter = new FrameworkElementFactory(typeof(ContentPresenter));
             cancelPresenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
@@ -1089,8 +1100,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             cancelBd.AppendChild(cancelPresenter);
             cancelTemplate.VisualTree = cancelBd;
             var cancelHover = new Trigger { Property = Button.IsMouseOverProperty, Value = true };
-            cancelHover.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x3F, 0x3F, 0x46)), "Bd"));
-            cancelHover.Setters.Add(new Setter(Button.ForegroundProperty, Brushes.White));
+            cancelHover.Setters.Add(new Setter(Border.BackgroundProperty, RebuildThemeManager.GetBrush("ThemeBorderStrong", "#FF3F3F46"), "Bd"));
+            cancelHover.Setters.Add(new Setter(Button.ForegroundProperty, RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF")));
             cancelTemplate.Triggers.Add(cancelHover);
             cancelBtn.Template = cancelTemplate;
             cancelBtn.Click += (s, ev) => { dialog.DialogResult = false; dialog.Close(); };
@@ -1100,7 +1111,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Content = "정리 실행",
                 Width = 84,
                 Height = 28,
-                Foreground = Brushes.White,
+                Foreground = new SolidColorBrush(Colors.White),
                 FontSize = 11.5,
                 FontWeight = FontWeights.Bold,
                 Cursor = Cursors.Hand
@@ -1152,8 +1163,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
 
             var rootBorder = new Border
             {
-                Background = new SolidColorBrush(Color.FromRgb(0x18, 0x18, 0x1B)),
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x2E, 0x2E, 0x33)),
+                Background = RebuildThemeManager.GetBrush("ThemeBgCard", "#FF18181B"),
+                BorderBrush = RebuildThemeManager.GetBrush("ThemeBorderDefault", "#FF2E2E33"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(18, 16, 18, 16)
@@ -1169,7 +1180,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Text = "상주 프로그램 완전 종료",
                 FontSize = 14,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brushes.White,
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF"),
                 Margin = new Thickness(0, 0, 0, 8)
             };
             Grid.SetRow(titleBlock, 0);
@@ -1179,7 +1190,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             {
                 Text = $"정말 '{appName}'의 모든 프로세스({processCount}개)를 완전히 종료하시겠습니까?\n저장되지 않은 백그라운드 데이터가 손실될 수 있습니다.",
                 FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA)),
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA"),
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center,
                 LineHeight = 18
@@ -1200,7 +1211,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Width = 65,
                 Height = 28,
                 Margin = new Thickness(0, 0, 8, 0),
-                Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0xA1, 0xAA)),
+                Foreground = RebuildThemeManager.GetBrush("ThemeTextSecondary", "#FFA1A1AA"),
                 FontSize = 11.5,
                 FontWeight = FontWeights.SemiBold,
                 Cursor = Cursors.Hand
@@ -1208,8 +1219,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             var cancelTemplate = new ControlTemplate(typeof(Button));
             var cancelBorderFE = new FrameworkElementFactory(typeof(Border), "Bd");
             cancelBorderFE.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
-            cancelBorderFE.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x27, 0x27, 0x2A)));
-            cancelBorderFE.SetValue(Border.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(0x3F, 0x3F, 0x46)));
+            cancelBorderFE.SetValue(Border.BackgroundProperty, RebuildThemeManager.GetBrush("ThemeBgHover", "#FF27272A"));
+            cancelBorderFE.SetValue(Border.BorderBrushProperty, RebuildThemeManager.GetBrush("ThemeBorderStrong", "#FF3F3F46"));
             cancelBorderFE.SetValue(Border.BorderThicknessProperty, new Thickness(1));
             var cancelPresenter = new FrameworkElementFactory(typeof(ContentPresenter));
             cancelPresenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
@@ -1218,8 +1229,8 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
             cancelTemplate.VisualTree = cancelBorderFE;
 
             var cancelHoverTrigger = new Trigger { Property = Button.IsMouseOverProperty, Value = true };
-            cancelHoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x3F, 0x3F, 0x46)), "Bd"));
-            cancelHoverTrigger.Setters.Add(new Setter(Button.ForegroundProperty, Brushes.White));
+            cancelHoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, RebuildThemeManager.GetBrush("ThemeBorderStrong", "#FF3F3F46"), "Bd"));
+            cancelHoverTrigger.Setters.Add(new Setter(Button.ForegroundProperty, RebuildThemeManager.GetBrush("ThemeTextPrimary", "#FFFFFFFF")));
             cancelTemplate.Triggers.Add(cancelHoverTrigger);
             cancelBtn.Template = cancelTemplate;
             cancelBtn.Click += (s, ev) => { dialog.DialogResult = false; dialog.Close(); };
@@ -1229,7 +1240,7 @@ namespace OptiCore.UI.Views.Rebuild.Tabs
                 Content = "완전 종료",
                 Width = 75,
                 Height = 28,
-                Foreground = Brushes.White,
+                Foreground = new SolidColorBrush(Colors.White),
                 FontSize = 11.5,
                 FontWeight = FontWeights.Bold,
                 Cursor = Cursors.Hand

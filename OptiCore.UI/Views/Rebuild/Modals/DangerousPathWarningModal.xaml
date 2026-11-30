@@ -11,7 +11,7 @@
 
     <Window.Resources>
         <Style x:Key="DarkCheckboxStyle" TargetType="CheckBox">
-            <Setter Property="Foreground" Value="#FFE4E4E7"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextBody}"/>
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -19,7 +19,7 @@
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border x:Name="Box" Width="16" Height="16" CornerRadius="4"
-                                    Background="#FF111114" BorderBrush="#FF52525B" BorderThickness="1.2"
+                                    Background="{DynamicResource ThemeBgSubtle}" BorderBrush="#FF52525B" BorderThickness="1.2"
                                     Margin="0,0,8,0" VerticalAlignment="Center">
                                 <Path x:Name="CheckMark" Visibility="Collapsed"
                                       Data="M 3,8 L 6.5,11.5 L 13,4.5"
@@ -43,7 +43,7 @@
         </Style>
     </Window.Resources>
 
-    <Border Background="#FF18181B" BorderBrush="#FFE11D48" BorderThickness="1.2" CornerRadius="10" Padding="22,20">
+    <Border Background="{DynamicResource ThemeBgCard}" BorderBrush="#FFE11D48" BorderThickness="1.2" CornerRadius="10" Padding="22,20">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -60,21 +60,21 @@
                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="시스템 핵심 경로 보호 경고" FontSize="14.5" FontWeight="Bold" Foreground="#FFFFFFFF"/>
+                    <TextBlock Text="시스템 핵심 경로 보호 경고" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}"/>
                     <TextBlock Text="위험 디렉터리 접근이 감지되어 2중 잠금이 작동했습니다." FontSize="11" Foreground="#FFFB7185"/>
                 </StackPanel>
             </StackPanel>
 
             <!-- 감지 경로 박스 -->
-            <Border Grid.Row="1" Background="#FF111114" BorderBrush="#FF2E2E33" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,12">
+            <Border Grid.Row="1" Background="{DynamicResource ThemeBgSubtle}" BorderBrush="{DynamicResource ThemeBorderDefault}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock x:Name="TxtTargetPath" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFFFF" TextWrapping="Wrap"/>
-                    <TextBlock x:Name="TxtDangerReason" FontSize="11" Foreground="#FFA1A1AA" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtTargetPath" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ThemeTextPrimary}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtDangerReason" FontSize="11" Foreground="{DynamicResource ThemeTextSecondary}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
 
             <!-- 경고 안내 -->
-            <TextBlock Grid.Row="2" FontSize="11.5" Foreground="#FFD4D4D8" TextWrapping="Wrap" LineHeight="18" Margin="0,0,0,14"
+            <TextBlock Grid.Row="2" FontSize="11.5" Foreground="{DynamicResource ThemeTextBody}" TextWrapping="Wrap" LineHeight="18" Margin="0,0,0,14"
                        Text="Windows 시스템 파일, 설치 프로그램, 게임 클라이언트 핵심 파일을 임의로 이동하거나 삭제할 경우 운영체제 오류 또는 게임 실행 불가가 발생할 수 있습니다. 정말로 해당 경로를 분석 대상으로 등록하시겠습니까?"/>
 
             <!-- 2중 잠금 해제 체크박스 -->
@@ -86,16 +86,16 @@
             <!-- 하단 버튼 -->
             <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="취소" Width="76" Height="32" Margin="0,0,8,0" Cursor="Hand"
-                        Foreground="#FFA1A1AA" FontSize="12" FontWeight="SemiBold" Click="OnCancelClick">
+                        Foreground="{DynamicResource ThemeTextSecondary}" FontSize="12" FontWeight="SemiBold" Click="OnCancelClick">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bd" Background="#FF27272A" BorderBrush="#FF3F3F46" BorderThickness="1" CornerRadius="6">
+                            <Border x:Name="Bd" Background="{DynamicResource ThemeBgHover}" BorderBrush="{DynamicResource ThemeBorderStrong}" BorderThickness="1" CornerRadius="6">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="#FF3F3F46"/>
-                                    <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -104,7 +104,7 @@
 
                 <Button x:Name="BtnApprovePath" Content="경로 등록" Width="100" Height="32" Cursor="Hand"
                         IsEnabled="{Binding IsChecked, ElementName=ChkAcknowledge}"
-                        Foreground="#FFFFFFFF" FontSize="12" FontWeight="Bold" Click="OnApproveClick">
+                        Foreground="{DynamicResource ThemeTextPrimary}" FontSize="12" FontWeight="Bold" Click="OnApproveClick">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="Bd" Background="#FFE11D48" CornerRadius="6">
@@ -115,8 +115,8 @@
                                     <Setter TargetName="Bd" Property="Background" Value="#FFBE123C"/>
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
-                                    <Setter TargetName="Bd" Property="Background" Value="#FF27272A"/>
-                                    <Setter Property="Foreground" Value="#FF71717A"/>
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeBgHover}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource ThemeTextMuted}"/>
                                     <Setter Property="Cursor" Value="Arrow"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
